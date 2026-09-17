@@ -14,7 +14,7 @@ type AcceptedRow = {
  * @param params - The parameters for validation.
  * @param params.inputValues - An object where keys are field names and values are the input strings or array of strings.
  * @param params.acceptedRows - An array of objects defining the validation criteria for each field (name, maxlength, required).
- * @returns An array of non-empty, processed string values for fields that passed validation, ordered as per `acceptedRows`.
+ * @returns An array of non-empty, processed string values, in `acceptedRows` iteration order. Empty optional fields are omitted, so the result length can be less than `acceptedRows.length` — do not assume positional alignment with `acceptedRows`.
  * @throws Error if any validation rule is violated.
  */
 function validateParameters(params: {

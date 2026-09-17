@@ -63,7 +63,7 @@ function groupBy(params: {
 		groupedValues[key].push(retrieveIndexes.map((index) => row[index]));
 	}
 
-	return { ...groupedValues };
+	return groupedValues;
 }
 
 export { groupBy };

@@ -145,12 +145,21 @@ function consolidateData(params: {
 		return;
 	}
 
+	// Source sheets can have different widths; pad rows so setValues gets a rectangular array
+	const columnCount = Math.max(...consolidatedData.map((row) => row.length));
+
+	for (const row of consolidatedData) {
+		while (row.length < columnCount) {
+			row.push(null);
+		}
+	}
+
 	destinationSheet
 		.getRange(
 			destinationStartRow,
 			destinationStartColumn,
 			consolidatedData.length,
-			consolidatedData[0].length,
+			columnCount,
 		)
 		.setValues(consolidatedData);
 }
