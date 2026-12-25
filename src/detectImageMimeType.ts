@@ -1,12 +1,14 @@
 /**
  * Detects image MIME type and file extension from base64 data by analyzing magic bytes.
+ * Supports JPEG, PNG, GIF, and WebP. SVG is rejected because it can contain scripts.
+ * Only the leading bytes are checked, so this does not guarantee that the whole file is a valid image.
  *
  * @param params - Parameters for image type detection.
  * @param params.base64Data - The base64 encoded image data. Can include data URL prefix or be raw base64.
  * @returns An object containing the detected MIME type and file extension.
  * @throws Error if base64Data is empty, too short, or not a supported image format.
  */
-function detectImageMimeType(params: { base64Data: string }): {
+function detectImageMimeType_(params: { base64Data: string }): {
 	mimeType: string;
 	extension: string;
 } {
@@ -14,11 +16,6 @@ function detectImageMimeType(params: { base64Data: string }): {
 
 	if (!base64Data || base64Data.trim() === "") {
 		throw new Error("Base64 data is required and must be a non-empty string.");
-	}
-
-	// A data URL that explicitly says SVG can be trusted without binary checks
-	if (/^data:image\/svg\+xml;base64,/i.test(base64Data)) {
-		return { mimeType: "image/svg+xml", extension: "svg" };
 	}
 
 	// Remove data URL prefix if present (case-insensitive)
@@ -63,4 +60,4 @@ function detectImageMimeType(params: { base64Data: string }): {
 	throw new Error("Unsupported or unknown image format.");
 }
 
-export { detectImageMimeType };
+export { detectImageMimeType_ };

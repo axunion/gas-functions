@@ -7,7 +7,7 @@
  * @returns An array of 0-based indexes corresponding to the input `names`. Returns -1 for names not found in `row`.
  *          Returns an empty array if `row` or `names` is empty.
  */
-function getIndexes(params: { row: string[]; names: string[] }): number[] {
+function getIndexes_(params: { row: string[]; names: string[] }): number[] {
 	const { row, names } = params;
 
 	if (row.length === 0 || names.length === 0) {
@@ -19,4 +19,4 @@ function getIndexes(params: { row: string[]; names: string[] }): number[] {
 	return names.map((name) => rowMap.get(name) ?? -1);
 }
 
-export { getIndexes };
+export { getIndexes_ };

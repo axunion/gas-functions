@@ -1,4 +1,4 @@
-# sendToSlack セットアップガイド
+# sendToSlack_ セットアップガイド
 
 Slack の `chat.postMessage` API を使用してメッセージを送信するための事前準備手順です。
 
@@ -29,10 +29,15 @@ Slack の `chat.postMessage` API を使用してメッセージを送信する�
 
 ## 5. GAS での使用例
 
+トークンはコードに直接書かず、GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に `SLACK_BOT_TOKEN` として保存します。
+
+`text` 内の `<!channel>` などの記法は既定で無効化されます。使う場合だけ `allowMarkup: true` を指定し、外部からの入力を含む文章には使わないでください。
+
 ```javascript
 function notifySlack() {
-  sendToSlack({
-    token: "xoxb-YOUR-BOT-TOKEN",
+  const properties = PropertiesService.getScriptProperties();
+  sendToSlack_({
+    token: properties.getProperty("SLACK_BOT_TOKEN"),
     channel: "C1234567890",
     text: "タスクが完了しました",
   });

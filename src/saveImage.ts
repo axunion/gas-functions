@@ -8,7 +8,7 @@
  * @returns The Google Apps Script Drive File object representing the saved image.
  * @throws Error if folderId or fileName is empty, or if DriveApp fails (folder not found, quota exceeded, etc.).
  */
-function saveImage(params: {
+function saveImage_(params: {
 	image: GoogleAppsScript.Base.BlobSource;
 	fileName: string;
 	folderId: string;
@@ -28,4 +28,4 @@ function saveImage(params: {
 	return folder.createFile(image).setName(fileName);
 }
 
-export { saveImage };
+export { saveImage_ };

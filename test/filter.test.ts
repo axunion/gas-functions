@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { filter } from "../src/filter";
+import { filter_ } from "../src/filter";
 
-describe("filter", () => {
+describe("filter_", () => {
 	it("filters rows and retrieves specified columns", () => {
 		const rows = [
 			[1, "a", true],
@@ -9,7 +9,7 @@ describe("filter", () => {
 			[3, "a", true],
 			[4, "c", true],
 		];
-		const result = filter({
+		const result = filter_({
 			rows,
 			columnIndex: 1,
 			filterValue: "a",
@@ -22,7 +22,7 @@ describe("filter", () => {
 	});
 
 	it("returns empty array if rows are empty", () => {
-		const result = filter({
+		const result = filter_({
 			rows: [],
 			columnIndex: 1,
 			filterValue: "a",
@@ -37,7 +37,7 @@ describe("filter", () => {
 			[2, "b", false],
 			[3, "a", true],
 		];
-		const result = filter({
+		const result = filter_({
 			rows,
 			columnIndex: 1,
 			filterValue: "a",
@@ -52,7 +52,7 @@ describe("filter", () => {
 			[2, "b", false],
 		];
 		expect(() =>
-			filter({
+			filter_({
 				rows,
 				columnIndex: 5,
 				filterValue: "a",
@@ -67,7 +67,7 @@ describe("filter", () => {
 			[2, "b", false],
 		];
 		expect(() =>
-			filter({
+			filter_({
 				rows,
 				columnIndex: 1,
 				filterValue: "a",
@@ -82,7 +82,7 @@ describe("filter", () => {
 			[2, undefined, false],
 			[3, "a", true],
 		];
-		const result = filter({
+		const result = filter_({
 			rows,
 			columnIndex: 1,
 			filterValue: "a",
@@ -92,5 +92,19 @@ describe("filter", () => {
 			[1, null],
 			[3, true],
 		]);
+	});
+
+	it("matches dates that represent the same time", () => {
+		const rows = [
+			[new Date("2024-01-01"), 1],
+			[new Date("2024-01-02"), 2],
+		];
+		const result = filter_({
+			rows,
+			columnIndex: 0,
+			filterValue: new Date("2024-01-01"),
+			retrieveIndexes: [1],
+		});
+		expect(result).toEqual([[1]]);
 	});
 });

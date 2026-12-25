@@ -43,9 +43,17 @@ export const mockFetchSuccess = (body: object) => {
 	);
 };
 
-/** Set mock to return an HTTP error response */
+/**
+ * Set mock to respond with an HTTP error status. Like real GAS, fetch throws
+ * unless the request sets `muteHttpExceptions: true`.
+ */
 export const mockFetchHttpError = (code: number, body: object | string) => {
-	mockUrlFetchApp.fetch.mockReturnValue(createMockResponse({ code, body }));
+	mockUrlFetchApp.fetch.mockImplementation((url, options) => {
+		if (!options?.muteHttpExceptions) {
+			throw new Error(`Request failed for ${url} returned code ${code}.`);
+		}
+		return createMockResponse({ code, body });
+	});
 };
 
 /** Set mock to throw a network error */

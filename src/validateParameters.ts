@@ -8,7 +8,7 @@ type AcceptedRow = {
 
 /**
  * Validates input parameters against a set of accepted criteria.
- * Checks for required fields and maximum length. For array values, it joins them into a single string.
+ * Checks for required fields (blank strings and arrays of only blank strings count as missing) and maximum length. For array values, it joins them into a single string.
  * Type checks on values are intentional: inputs typically come from untrusted runtime data (e.g. doPost payloads).
  *
  * @param params - The parameters for validation.
@@ -17,7 +17,7 @@ type AcceptedRow = {
  * @returns An array of non-empty, processed string values, in `acceptedRows` iteration order. Empty optional fields are omitted, so the result length can be less than `acceptedRows.length` — do not assume positional alignment with `acceptedRows`.
  * @throws Error if any validation rule is violated.
  */
-function validateParameters(params: {
+function validateParameters_(params: {
 	inputValues: InputValues;
 	acceptedRows: AcceptedRow[];
 }): string[] {
@@ -47,11 +47,11 @@ function validateParameters(params: {
 				values.push(value);
 			}
 		} else if (Array.isArray(value)) {
-			if (required && value.length === 0) {
-				throw new Error(`"${name}" is required.`);
-			}
 			if (value.some((v) => typeof v !== "string")) {
 				throw new Error(`"${name}" contains non-string elements.`);
+			}
+			if (required && value.every((v) => v.trim() === "")) {
+				throw new Error(`"${name}" is required.`);
 			}
 			const joinedValue = value.join(",");
 			if (joinedValue.length > maxlength) {
@@ -72,4 +72,4 @@ function validateParameters(params: {
 	return values;
 }
 
-export { validateParameters };
+export { validateParameters_ };

@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { getUniqueValues } from "../src/getUniqueValues";
+import { getUniqueValues_ } from "../src/getUniqueValues";
 
-describe("getUniqueValues", () => {
+describe("getUniqueValues_", () => {
 	it("returns unique values from the specified column", () => {
 		const rows = [
 			[1, "a", true],
 			[2, "b", false],
 			[3, "a", true],
 		];
-		expect(getUniqueValues({ rows, columnIndex: 1 })).toEqual(["a", "b"]);
+		expect(getUniqueValues_({ rows, columnIndex: 1 })).toEqual(["a", "b"]);
 	});
 
 	it("returns empty array if rows are empty", () => {
-		expect(getUniqueValues({ rows: [], columnIndex: 1 })).toEqual([]);
+		expect(getUniqueValues_({ rows: [], columnIndex: 1 })).toEqual([]);
 	});
 
 	it("throws if columnIndex is out of range", () => {
@@ -20,7 +20,7 @@ describe("getUniqueValues", () => {
 			[1, "a", true],
 			[2, "b", false],
 		];
-		expect(() => getUniqueValues({ rows, columnIndex: 10 })).toThrow(
+		expect(() => getUniqueValues_({ rows, columnIndex: 10 })).toThrow(
 			"columnIndex 10 is out of bounds for row length 3.",
 		);
 	});
@@ -31,7 +31,7 @@ describe("getUniqueValues", () => {
 			[2, undefined, false],
 			[3, "a", true],
 		];
-		expect(getUniqueValues({ rows, columnIndex: 1 })).toEqual(["a"]);
+		expect(getUniqueValues_({ rows, columnIndex: 1 })).toEqual(["a"]);
 	});
 
 	it("handles boolean values correctly", () => {
@@ -40,6 +40,23 @@ describe("getUniqueValues", () => {
 			[2, false, "y"],
 			[3, true, "z"],
 		];
-		expect(getUniqueValues({ rows, columnIndex: 1 })).toEqual([true, false]);
+		expect(getUniqueValues_({ rows, columnIndex: 1 })).toEqual([true, false]);
+	});
+
+	it("excludes blank cells, which GAS returns as empty strings", () => {
+		const rows = [["a"], [""], [0], [false]];
+		expect(getUniqueValues_({ rows, columnIndex: 0 })).toEqual(["a", 0, false]);
+	});
+
+	it("treats dates that represent the same time as duplicates", () => {
+		const rows = [
+			[new Date("2024-01-01")],
+			[new Date("2024-01-01")],
+			[new Date("2024-01-02")],
+		];
+		expect(getUniqueValues_({ rows, columnIndex: 0 })).toEqual([
+			new Date("2024-01-01"),
+			new Date("2024-01-02"),
+		]);
 	});
 });

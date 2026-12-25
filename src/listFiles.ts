@@ -8,7 +8,7 @@
  * @returns An array of tuples, where each tuple contains the file name and its last updated date. Returns an empty array if the folder contains no files.
  * @throws Error if folderId is empty, or if DriveApp fails (folder not found, no access, etc.).
  */
-function listFiles(params: {
+function listFiles_(params: {
 	folderId: string;
 	sortKey?: "name" | "date";
 	sortOrder?: "asc" | "desc";
@@ -38,4 +38,4 @@ function listFiles(params: {
 	return fileList;
 }
 
-export { listFiles };
+export { listFiles_ };

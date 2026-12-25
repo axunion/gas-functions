@@ -1,7 +1,8 @@
 type SheetCell = number | string | boolean | Date | null | undefined;
 
 /**
- * Consolidates data from multiple Google Sheets within a specified folder into the active sheet.
+ * Consolidates data from multiple Google Sheets within a specified folder into one sheet of the active spreadsheet.
+ * Text that Sheets could interpret as a formula (including file names) is written as plain text.
  *
  * @param params - Parameters for data consolidation.
  * @param params.folderId - The ID of the Google Drive folder containing the source spreadsheets.
@@ -12,16 +13,18 @@ type SheetCell = number | string | boolean | Date | null | undefined;
  * @param params.source.sheetName - The name of the sheet to extract data from in each source file.
  * @param params.source.startRow - The 1-based row index to start extraction from. Defaults to 1.
  * @param params.source.startColumn - The 1-based column index to start extraction from. Defaults to 1.
- * @param params.source.maxRows - The maximum number of rows to extract from each source sheet. Defaults to 500.
- * @param params.source.maxColumns - The maximum number of columns to extract from each source sheet. Defaults to 50.
+ * @param params.source.maxRows - The maximum number of rows to extract from each source sheet. Defaults to 500. Truncation is logged.
+ * @param params.source.maxColumns - The maximum number of columns to extract from each source sheet. Defaults to 50. Truncation is logged.
  * @param params.source.requiredColumns - An array of 1-based column indexes (relative to the extracted data) that must not be empty for a row to be considered valid.
- * @param params.destination - Parameters defining where to write the consolidated data in the active sheet.
+ * @param params.destination - Parameters defining where to write the consolidated data.
+ * @param params.destination.sheetName - The destination sheet name in the active spreadsheet. Defaults to the active sheet; specify it for triggers, where the active sheet is not chosen by a user.
  * @param params.destination.startRow - The 1-based row index in the destination sheet to start writing data. Defaults to 1.
  * @param params.destination.startColumn - The 1-based column index in the destination sheet to start writing data. Defaults to 1.
+ * @param params.destination.clearExisting - If true, clears old content from the start cell to the end of the sheet that the new data does not overwrite, so rows from a previous run do not remain. Clearing happens only after a successful write, and nothing is changed when no data was consolidated. Defaults to false.
  * @returns Void. Data is written directly to the active spreadsheet. If no data is consolidated, logs a message and returns without writing.
- * @throws Error if start row/column values are not positive, or if DriveApp/SpreadsheetApp fails (folder not found, write error, etc.).
+ * @throws Error if start row/column values are not positive, the destination sheet does not exist, a source file fails to be read while `clearExisting` is true, or if DriveApp/SpreadsheetApp fails (folder not found, write error, etc.).
  */
-function consolidateData(params: {
+function consolidateData_(params: {
 	folderId: string;
 	sort?: { key?: "name" | "date"; order?: "asc" | "desc" };
 	source: {
@@ -33,8 +36,10 @@ function consolidateData(params: {
 		requiredColumns?: number[];
 	};
 	destination: {
+		sheetName?: string;
 		startRow?: number;
 		startColumn?: number;
+		clearExisting?: boolean;
 	};
 }): void {
 	const { folderId, sort = {}, source, destination } = params;
@@ -48,8 +53,10 @@ function consolidateData(params: {
 		requiredColumns,
 	} = source;
 	const {
+		sheetName: destinationSheetName,
 		startRow: destinationStartRow = 1,
 		startColumn: destinationStartColumn = 1,
+		clearExisting = false,
 	} = destination;
 
 	if (
@@ -61,9 +68,22 @@ function consolidateData(params: {
 		throw new Error("Start row and column values must be positive integers.");
 	}
 
+	const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
 	const destinationSheet =
-		SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+		destinationSheetName === undefined
+			? spreadsheet.getActiveSheet()
+			: spreadsheet.getSheetByName(destinationSheetName);
+
+	if (!destinationSheet) {
+		throw new Error(`Destination sheet "${destinationSheetName}" not found.`);
+	}
+
+	// A leading apostrophe makes Sheets store the value as plain text
+	const toPlainText = (cell: SheetCell): SheetCell =>
+		typeof cell === "string" && /^\s*[=+\-@]/.test(cell) ? `'${cell}` : cell;
+
 	const consolidatedData: SheetCell[][] = [];
+	const failedFileNames: string[] = [];
 
 	const folder = DriveApp.getFolderById(folderId);
 	const files: GoogleAppsScript.Drive.File[] = [];
@@ -97,20 +117,23 @@ function consolidateData(params: {
 				continue;
 			}
 
-			const numRows = Math.min(
-				maxRows,
-				sourceSheet.getLastRow() - sourceStartRow + 1,
-			);
-			const numColumns = Math.min(
-				maxColumns,
-				sourceSheet.getLastColumn() - sourceStartColumn + 1,
-			);
+			const availableRows = sourceSheet.getLastRow() - sourceStartRow + 1;
+			const availableColumns =
+				sourceSheet.getLastColumn() - sourceStartColumn + 1;
+			const numRows = Math.min(maxRows, availableRows);
+			const numColumns = Math.min(maxColumns, availableColumns);
 
 			if (numRows <= 0 || numColumns <= 0) {
 				console.log(
 					`Skipping file "${file.getName()}" due to insufficient data at specified start row/column.`,
 				);
 				continue;
+			}
+
+			if (availableRows > maxRows || availableColumns > maxColumns) {
+				console.warn(
+					`File "${file.getName()}" was truncated to ${numRows} of ${availableRows} rows and ${numColumns} of ${availableColumns} columns.`,
+				);
 			}
 
 			const data: SheetCell[][] = sourceSheet
@@ -130,12 +153,20 @@ function consolidateData(params: {
 
 				if (!isValid) continue;
 
-				consolidatedData.push([file.getName(), ...row]);
+				consolidatedData.push([file.getName(), ...row].map(toPlainText));
 			}
 		} catch (error) {
 			// Keep processing the remaining files even if one fails to open
 			console.log(`Skipping file "${file.getName()}": ${String(error)}`);
+			failedFileNames.push(file.getName());
 		}
+	}
+
+	// Replacing a complete result with a partial one would lose data
+	if (clearExisting && failedFileNames.length > 0) {
+		throw new Error(
+			`Nothing was written because some files could not be read: ${failedFileNames.join(", ")}`,
+		);
 	}
 
 	if (consolidatedData.length === 0) {
@@ -154,6 +185,9 @@ function consolidateData(params: {
 		}
 	}
 
+	const oldLastRow = destinationSheet.getLastRow();
+	const oldLastColumn = destinationSheet.getLastColumn();
+
 	destinationSheet
 		.getRange(
 			destinationStartRow,
@@ -162,6 +196,34 @@ function consolidateData(params: {
 			columnCount,
 		)
 		.setValues(consolidatedData);
+
+	if (!clearExisting) return;
+
+	// Clear leftovers only after the write succeeded, so a failed write never loses old data
+	const nextRow = destinationStartRow + consolidatedData.length;
+	const nextColumn = destinationStartColumn + columnCount;
+
+	if (oldLastRow >= nextRow && oldLastColumn >= destinationStartColumn) {
+		destinationSheet
+			.getRange(
+				nextRow,
+				destinationStartColumn,
+				oldLastRow - nextRow + 1,
+				oldLastColumn - destinationStartColumn + 1,
+			)
+			.clearContent();
+	}
+
+	if (oldLastColumn >= nextColumn) {
+		destinationSheet
+			.getRange(
+				destinationStartRow,
+				nextColumn,
+				consolidatedData.length,
+				oldLastColumn - nextColumn + 1,
+			)
+			.clearContent();
+	}
 }
 
-export { consolidateData };
+export { consolidateData_ };

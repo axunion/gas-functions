@@ -12,6 +12,16 @@ export interface MockSpreadsheet {
 	sheets: MockSheet[];
 }
 
+/** Stored in place of any string that real Sheets would evaluate as a formula */
+export const EVALUATED_FORMULA = "#EVALUATED_FORMULA";
+
+/** Mimic how Sheets interprets written strings: "=..." is a formula, a leading "'" forces plain text */
+const interpretWrittenValue = (value: SheetData[number][number]) => {
+	if (typeof value !== "string") return value;
+	if (value.startsWith("'")) return value.slice(1);
+	return value.startsWith("=") ? EVALUATED_FORMULA : value;
+};
+
 /**
  * Create a mock Range object.
  * If `target` is given, setValues writes back into `target.data` at the
@@ -33,7 +43,15 @@ export const createMockRange = (
 					target.data[target.startRow + r] = row;
 				}
 				rowValues.forEach((value, c) => {
-					row[target.startColumn + c] = value;
+					row[target.startColumn + c] = interpretWrittenValue(value);
+				});
+			});
+		}),
+		clearContent: vi.fn(() => {
+			if (!target) return;
+			data.forEach((rowValues, r) => {
+				rowValues.forEach((_, c) => {
+					target.data[target.startRow + r][target.startColumn + c] = "";
 				});
 			});
 		}),

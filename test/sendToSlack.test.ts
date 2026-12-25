@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sendToSlack } from "../src/sendToSlack";
+import { sendToSlack_ } from "../src/sendToSlack";
 import {
 	mockFetchHttpError,
 	mockFetchInvalidJson,
@@ -14,30 +14,30 @@ beforeEach(() => {
 	setupUrlFetchApp();
 });
 
-describe("sendToSlack", () => {
+describe("sendToSlack_", () => {
 	describe("validation", () => {
 		it("throws if token is empty", () => {
 			expect(() =>
-				sendToSlack({ token: "", channel: "#general", text: "hello" }),
+				sendToSlack_({ token: "", channel: "#general", text: "hello" }),
 			).toThrow("Slack API token is required");
 		});
 
 		it("throws if token is whitespace only", () => {
 			expect(() =>
-				sendToSlack({ token: "   ", channel: "#general", text: "hello" }),
+				sendToSlack_({ token: "   ", channel: "#general", text: "hello" }),
 			).toThrow("Slack API token is required");
 		});
 
 		it("throws if channel is empty", () => {
 			expect(() =>
-				sendToSlack({ token: "xoxb-token", channel: "", text: "hello" }),
+				sendToSlack_({ token: "xoxb-token", channel: "", text: "hello" }),
 			).toThrow("Slack channel is required");
 		});
 
 		it("allows empty text string", () => {
 			mockFetchSuccess({ ok: true });
 			expect(() =>
-				sendToSlack({ token: "xoxb-token", channel: "#general", text: "" }),
+				sendToSlack_({ token: "xoxb-token", channel: "#general", text: "" }),
 			).not.toThrow();
 		});
 	});
@@ -46,7 +46,7 @@ describe("sendToSlack", () => {
 		it("sends message and returns response", () => {
 			mockFetchSuccess({ ok: true, ts: "1234567890.123456" });
 
-			const result = sendToSlack({
+			const result = sendToSlack_({
 				token: "xoxb-test-token",
 				channel: "#general",
 				text: "Hello, World!",
@@ -68,7 +68,7 @@ describe("sendToSlack", () => {
 		it("includes correct payload structure", () => {
 			mockFetchSuccess({ ok: true });
 
-			sendToSlack({
+			sendToSlack_({
 				token: "xoxb-token",
 				channel: "C1234567890",
 				text: "Test message",
@@ -89,7 +89,7 @@ describe("sendToSlack", () => {
 			mockFetchHttpError(500, { error: "server_error" });
 
 			expect(() =>
-				sendToSlack({ token: "token", channel: "#test", text: "msg" }),
+				sendToSlack_({ token: "token", channel: "#test", text: "msg" }),
 			).toThrow("Slack API request failed. Status: 500");
 		});
 
@@ -97,7 +97,7 @@ describe("sendToSlack", () => {
 			mockFetchSuccess({ ok: false, error: "channel_not_found" });
 
 			expect(() =>
-				sendToSlack({ token: "token", channel: "#invalid", text: "msg" }),
+				sendToSlack_({ token: "token", channel: "#invalid", text: "msg" }),
 			).toThrow("channel_not_found");
 		});
 
@@ -105,7 +105,7 @@ describe("sendToSlack", () => {
 			mockFetchNetworkError("Connection refused");
 
 			expect(() =>
-				sendToSlack({ token: "token", channel: "#test", text: "msg" }),
+				sendToSlack_({ token: "token", channel: "#test", text: "msg" }),
 			).toThrow("Connection refused");
 		});
 
@@ -113,8 +113,41 @@ describe("sendToSlack", () => {
 			mockFetchInvalidJson();
 
 			expect(() =>
-				sendToSlack({ token: "token", channel: "#test", text: "msg" }),
+				sendToSlack_({ token: "token", channel: "#test", text: "msg" }),
 			).toThrow(SyntaxError);
+		});
+	});
+
+	describe("markup escaping", () => {
+		const sentText = () =>
+			JSON.parse(mockUrlFetchApp.fetch.mock.calls[0][1]?.payload as string)
+				.text;
+
+		it("escapes mentions and links by default", () => {
+			mockFetchSuccess({ ok: true });
+
+			sendToSlack_({
+				token: "token",
+				channel: "C1",
+				text: "<!channel> <https://evil.example|bank> &",
+			});
+
+			expect(sentText()).toBe(
+				"&lt;!channel&gt; &lt;https://evil.example|bank&gt; &amp;",
+			);
+		});
+
+		it("sends text unescaped if allowMarkup is true", () => {
+			mockFetchSuccess({ ok: true });
+
+			sendToSlack_({
+				token: "token",
+				channel: "C1",
+				text: "<!channel> done",
+				allowMarkup: true,
+			});
+
+			expect(sentText()).toBe("<!channel> done");
 		});
 	});
 });

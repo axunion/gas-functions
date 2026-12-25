@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { duplicateFile } from "../src/duplicateFile";
+import { duplicateFile_ } from "../src/duplicateFile";
 import { mockDriveApp, setupDriveApp } from "./mocks";
 
 beforeEach(() => {
@@ -14,11 +14,11 @@ beforeEach(() => {
 	});
 });
 
-describe("duplicateFile", () => {
+describe("duplicateFile_", () => {
 	describe("validation", () => {
 		it("throws if fileId is empty", () => {
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "",
 					directoryId: "target-folder-id",
 					name: "copy.docx",
@@ -28,7 +28,7 @@ describe("duplicateFile", () => {
 
 		it("throws if fileId is whitespace only", () => {
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "   ",
 					directoryId: "target-folder-id",
 					name: "copy.docx",
@@ -38,7 +38,7 @@ describe("duplicateFile", () => {
 
 		it("throws if directoryId is empty", () => {
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "source-file-id",
 					directoryId: "",
 					name: "copy.docx",
@@ -50,7 +50,7 @@ describe("duplicateFile", () => {
 
 		it("throws if directoryId is whitespace only", () => {
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "source-file-id",
 					directoryId: "   ",
 					name: "copy.docx",
@@ -62,7 +62,7 @@ describe("duplicateFile", () => {
 
 		it("throws if name is empty", () => {
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "source-file-id",
 					directoryId: "target-folder-id",
 					name: "",
@@ -72,7 +72,7 @@ describe("duplicateFile", () => {
 
 		it("throws if name is whitespace only", () => {
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "source-file-id",
 					directoryId: "target-folder-id",
 					name: "   ",
@@ -83,7 +83,7 @@ describe("duplicateFile", () => {
 
 	describe("successful duplication", () => {
 		it("duplicates file to target folder with new name", () => {
-			const result = duplicateFile({
+			const result = duplicateFile_({
 				fileId: "source-file-id",
 				directoryId: "target-folder-id",
 				name: "my-copy.docx",
@@ -101,7 +101,7 @@ describe("duplicateFile", () => {
 	describe("error handling", () => {
 		it("propagates the DriveApp error if source file is not found", () => {
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "non-existent-file",
 					directoryId: "target-folder-id",
 					name: "copy.docx",
@@ -111,7 +111,7 @@ describe("duplicateFile", () => {
 
 		it("propagates the DriveApp error if target folder is not found", () => {
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "source-file-id",
 					directoryId: "non-existent-folder",
 					name: "copy.docx",
@@ -132,7 +132,7 @@ describe("duplicateFile", () => {
 			);
 
 			expect(() =>
-				duplicateFile({
+				duplicateFile_({
 					fileId: "source-file-id",
 					directoryId: "target-folder-id",
 					name: "copy.docx",

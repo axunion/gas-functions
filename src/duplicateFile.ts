@@ -8,7 +8,7 @@
  * @returns The Google Apps Script Drive File object representing the duplicated file.
  * @throws Error if a parameter is empty, or if DriveApp fails (file/folder not found, insufficient permissions, etc.).
  */
-function duplicateFile(params: {
+function duplicateFile_(params: {
 	fileId: string;
 	directoryId: string;
 	name: string;
@@ -39,4 +39,4 @@ function duplicateFile(params: {
 	return file.makeCopy(name, folder);
 }
 
-export { duplicateFile };
+export { duplicateFile_ };

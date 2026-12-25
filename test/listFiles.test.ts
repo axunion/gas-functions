@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listFiles } from "../src/listFiles";
+import { listFiles_ } from "../src/listFiles";
 import { setupDriveApp } from "./mocks";
 
 const date1 = new Date("2024-01-01T10:00:00Z");
@@ -10,12 +10,12 @@ beforeEach(() => {
 	vi.clearAllMocks();
 });
 
-describe("listFiles", () => {
+describe("listFiles_", () => {
 	describe("validation", () => {
 		it("throws if folderId is empty", () => {
 			setupDriveApp({});
 
-			expect(() => listFiles({ folderId: "" })).toThrow(
+			expect(() => listFiles_({ folderId: "" })).toThrow(
 				"Folder ID is required and must be a non-empty string.",
 			);
 		});
@@ -23,7 +23,7 @@ describe("listFiles", () => {
 		it("throws if folderId is whitespace only", () => {
 			setupDriveApp({});
 
-			expect(() => listFiles({ folderId: "   " })).toThrow(
+			expect(() => listFiles_({ folderId: "   " })).toThrow(
 				"Folder ID is required and must be a non-empty string.",
 			);
 		});
@@ -37,7 +37,7 @@ describe("listFiles", () => {
 				},
 			});
 
-			const result = listFiles({ folderId: "folder-id" });
+			const result = listFiles_({ folderId: "folder-id" });
 
 			expect(result).toEqual([]);
 		});
@@ -57,7 +57,7 @@ describe("listFiles", () => {
 				},
 			});
 
-			const result = listFiles({ folderId: "folder-id" });
+			const result = listFiles_({ folderId: "folder-id" });
 
 			expect(result[0][0]).toBe("alpha.txt");
 			expect(result[1][0]).toBe("bravo.txt");
@@ -79,7 +79,7 @@ describe("listFiles", () => {
 				},
 			});
 
-			const result = listFiles({
+			const result = listFiles_({
 				folderId: "folder-id",
 				sortKey: "name",
 				sortOrder: "desc",
@@ -105,7 +105,7 @@ describe("listFiles", () => {
 				},
 			});
 
-			const result = listFiles({
+			const result = listFiles_({
 				folderId: "folder-id",
 				sortKey: "date",
 				sortOrder: "asc",
@@ -131,7 +131,7 @@ describe("listFiles", () => {
 				},
 			});
 
-			const result = listFiles({
+			const result = listFiles_({
 				folderId: "folder-id",
 				sortKey: "date",
 				sortOrder: "desc",
@@ -153,7 +153,7 @@ describe("listFiles", () => {
 				},
 			});
 
-			const result = listFiles({ folderId: "folder-id" });
+			const result = listFiles_({ folderId: "folder-id" });
 
 			expect(result).toHaveLength(1);
 			expect(result[0][0]).toBe("test.txt");
@@ -165,7 +165,7 @@ describe("listFiles", () => {
 		it("propagates the DriveApp error if folder is not found", () => {
 			setupDriveApp({ folders: {} });
 
-			expect(() => listFiles({ folderId: "non-existent-folder" })).toThrow(
+			expect(() => listFiles_({ folderId: "non-existent-folder" })).toThrow(
 				"Folder not found: non-existent-folder",
 			);
 		});

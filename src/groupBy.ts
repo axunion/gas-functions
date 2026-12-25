@@ -10,7 +10,7 @@ type GroupedValues = {
 
 /**
  * Groups rows from a 2D array based on the value in a specified column and retrieves cells from specified indexes.
- * Rows with a null or undefined group key are ignored.
+ * Rows with a blank group key (empty string, null, or undefined) are ignored.
  *
  * @param params - The parameters for grouping and data retrieval.
  * @param params.rows - The 2D array of sheet cells to group. If empty, an empty object is returned.
@@ -19,7 +19,7 @@ type GroupedValues = {
  * @returns An object where keys are group values (as strings) and values are 2D arrays of the retrieved cells for that group.
  * @throws Error if `rows` is not empty and `columnIndex` or any `retrieveIndex` is out of bounds for the first row's length.
  */
-function groupBy(params: {
+function groupBy_(params: {
 	rows: SheetCell[][];
 	columnIndex: number;
 	retrieveIndexes: number[];
@@ -52,7 +52,7 @@ function groupBy(params: {
 	for (const row of rows) {
 		const groupKey = row[columnIndex];
 
-		if (groupKey === null || groupKey === undefined) {
+		if (groupKey === "" || groupKey === null || groupKey === undefined) {
 			continue;
 		}
 
@@ -66,4 +66,4 @@ function groupBy(params: {
 	return groupedValues;
 }
 
-export { groupBy };
+export { groupBy_ };

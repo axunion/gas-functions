@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { saveImage } from "../src/saveImage";
+import { saveImage_ } from "../src/saveImage";
 import { mockDriveApp, setupDriveApp } from "./mocks";
 
 const createMockBlob = (): GoogleAppsScript.Base.BlobSource =>
@@ -17,11 +17,11 @@ beforeEach(() => {
 	});
 });
 
-describe("saveImage", () => {
+describe("saveImage_", () => {
 	describe("validation", () => {
 		it("throws if folderId is empty", () => {
 			expect(() =>
-				saveImage({
+				saveImage_({
 					image: createMockBlob(),
 					fileName: "test.png",
 					folderId: "",
@@ -31,7 +31,7 @@ describe("saveImage", () => {
 
 		it("throws if folderId is whitespace only", () => {
 			expect(() =>
-				saveImage({
+				saveImage_({
 					image: createMockBlob(),
 					fileName: "test.png",
 					folderId: "   ",
@@ -41,7 +41,7 @@ describe("saveImage", () => {
 
 		it("throws if fileName is empty", () => {
 			expect(() =>
-				saveImage({
+				saveImage_({
 					image: createMockBlob(),
 					fileName: "",
 					folderId: "folder-id",
@@ -51,7 +51,7 @@ describe("saveImage", () => {
 
 		it("throws if fileName is whitespace only", () => {
 			expect(() =>
-				saveImage({
+				saveImage_({
 					image: createMockBlob(),
 					fileName: "   ",
 					folderId: "folder-id",
@@ -62,7 +62,7 @@ describe("saveImage", () => {
 
 	describe("successful save", () => {
 		it("saves image to folder with specified name", () => {
-			const result = saveImage({
+			const result = saveImage_({
 				image: createMockBlob(),
 				fileName: "my-image.png",
 				folderId: "folder-id",
@@ -76,7 +76,7 @@ describe("saveImage", () => {
 	describe("error handling", () => {
 		it("propagates the DriveApp error if folder is not found", () => {
 			expect(() =>
-				saveImage({
+				saveImage_({
 					image: createMockBlob(),
 					fileName: "test.png",
 					folderId: "non-existent-folder",
@@ -97,7 +97,7 @@ describe("saveImage", () => {
 			);
 
 			expect(() =>
-				saveImage({
+				saveImage_({
 					image: createMockBlob(),
 					fileName: "test.png",
 					folderId: "folder-id",

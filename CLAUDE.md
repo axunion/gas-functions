@@ -2,8 +2,14 @@
 
 This file provides guidance to Claude Code when working with this repository.
 
+## Premise
+
+- Functions here are copied into other clasp-managed GAS repositories, not imported. Don't propose turning them into a GAS library or shared module (considered and rejected: too heavy and awkward). See `README.md` for the usage and safety rules
+- Safety comes first: judge every function by how it behaves in the host project, including public web apps with untrusted input. Prefer safe defaults and fail closed
+
 ## Architecture
 
+- Function names end with `_` so that `google.script.run` cannot call them; file names have no underscore. Keep helpers nested inside the function, because every top-level name becomes global in the host project
 - Functions use parameter object pattern (destructured object params, not positional args)
 - Functions depend on GAS globals (`DriveApp`, `SpreadsheetApp`, `UrlFetchApp`, `Utilities`) available at runtime; logging uses `console` (V8 runtime standard)
 - `type SheetCell = number | string | boolean | Date | null | undefined` is defined locally in multiple files (not centralized)

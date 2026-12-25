@@ -1,4 +1,4 @@
-# sendToLine セットアップガイド
+# sendToLine_ セットアップガイド
 
 LINE Messaging API を使用してメッセージを送信するための事前準備手順です。
 
@@ -31,12 +31,14 @@ function doPost(e) {
   const events = JSON.parse(e.postData.contents).events;
   for (const event of events) {
     if (event.source.type === "group") {
-      Logger.log("Group ID: " + event.source.groupId);
+      console.log("Group ID: " + event.source.groupId);
     }
   }
   return ContentService.createTextOutput("OK");
 }
 ```
+
+注意: この `doPost` は ID の取得専用です。GAS の Web アプリはリクエストヘッダーを読めないため LINE の署名（`x-line-signature`）を検証できず、誰からのリクエストでも受け付けます。ID を取得したら Webhook をオフにし、デプロイを削除してください。
 
 ## 3. 無料プランの制限
 
@@ -47,11 +49,14 @@ function doPost(e) {
 
 ## 4. GAS での使用例
 
+トークンはコードに直接書かず、GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に `LINE_CHANNEL_ACCESS_TOKEN` と `LINE_TARGET_ID` として保存します。
+
 ```javascript
 function notifyLine() {
-  sendToLine({
-    channelAccessToken: "YOUR_CHANNEL_ACCESS_TOKEN",
-    targetId: "YOUR_GROUP_ID",
+  const properties = PropertiesService.getScriptProperties();
+  sendToLine_({
+    channelAccessToken: properties.getProperty("LINE_CHANNEL_ACCESS_TOKEN"),
+    targetId: properties.getProperty("LINE_TARGET_ID"),
     text: "タスクが完了しました",
   });
 }

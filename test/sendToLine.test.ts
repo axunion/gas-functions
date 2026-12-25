@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sendToLine } from "../src/sendToLine";
+import { sendToLine_ } from "../src/sendToLine";
 import {
 	mockFetchHttpError,
 	mockFetchNetworkError,
@@ -13,11 +13,11 @@ beforeEach(() => {
 	setupUrlFetchApp();
 });
 
-describe("sendToLine", () => {
+describe("sendToLine_", () => {
 	describe("validation", () => {
 		it("throws if channelAccessToken is empty", () => {
 			expect(() =>
-				sendToLine({
+				sendToLine_({
 					channelAccessToken: "",
 					targetId: "group123",
 					text: "hello",
@@ -27,7 +27,7 @@ describe("sendToLine", () => {
 
 		it("throws if channelAccessToken is whitespace only", () => {
 			expect(() =>
-				sendToLine({
+				sendToLine_({
 					channelAccessToken: "   ",
 					targetId: "group123",
 					text: "hello",
@@ -37,7 +37,7 @@ describe("sendToLine", () => {
 
 		it("throws if targetId is empty", () => {
 			expect(() =>
-				sendToLine({
+				sendToLine_({
 					channelAccessToken: "token123",
 					targetId: "",
 					text: "hello",
@@ -47,7 +47,7 @@ describe("sendToLine", () => {
 
 		it("throws if targetId is whitespace only", () => {
 			expect(() =>
-				sendToLine({
+				sendToLine_({
 					channelAccessToken: "token123",
 					targetId: "   ",
 					text: "hello",
@@ -58,7 +58,7 @@ describe("sendToLine", () => {
 		it("allows empty text string", () => {
 			mockFetchSuccess({ sentMessages: [{ id: "1", quoteToken: "qt" }] });
 			expect(() =>
-				sendToLine({
+				sendToLine_({
 					channelAccessToken: "token123",
 					targetId: "group123",
 					text: "",
@@ -71,7 +71,7 @@ describe("sendToLine", () => {
 		it("sends message and returns response", () => {
 			mockFetchSuccess({ sentMessages: [{ id: "1", quoteToken: "qt" }] });
 
-			const result = sendToLine({
+			const result = sendToLine_({
 				channelAccessToken: "test-token",
 				targetId: "C1234567890",
 				text: "Hello, World!",
@@ -93,7 +93,7 @@ describe("sendToLine", () => {
 		it("includes correct payload structure", () => {
 			mockFetchSuccess({ sentMessages: [{ id: "1", quoteToken: "qt" }] });
 
-			sendToLine({
+			sendToLine_({
 				channelAccessToken: "token123",
 				targetId: "C1234567890",
 				text: "Test message",
@@ -114,7 +114,7 @@ describe("sendToLine", () => {
 			mockFetchHttpError(400, { message: "The request body has 1 error(s)" });
 
 			expect(() =>
-				sendToLine({
+				sendToLine_({
 					channelAccessToken: "token",
 					targetId: "group123",
 					text: "msg",
@@ -126,7 +126,7 @@ describe("sendToLine", () => {
 			mockFetchNetworkError("Connection refused");
 
 			expect(() =>
-				sendToLine({
+				sendToLine_({
 					channelAccessToken: "token",
 					targetId: "group123",
 					text: "msg",

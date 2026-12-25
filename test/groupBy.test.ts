@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { groupBy } from "../src/groupBy";
+import { groupBy_ } from "../src/groupBy";
 
-describe("groupBy", () => {
+describe("groupBy_", () => {
 	it("groups rows by specified column and retrieves specified columns", () => {
 		const rows = [
 			[1, "A", 10],
@@ -10,7 +10,7 @@ describe("groupBy", () => {
 			[4, "B", 40],
 			[5, "C", 50],
 		];
-		const result = groupBy({
+		const result = groupBy_({
 			rows,
 			columnIndex: 1,
 			retrieveIndexes: [0, 2],
@@ -29,7 +29,7 @@ describe("groupBy", () => {
 	});
 
 	it("returns an empty object if rows are empty", () => {
-		const result = groupBy({
+		const result = groupBy_({
 			rows: [],
 			columnIndex: 1,
 			retrieveIndexes: [0, 2],
@@ -42,7 +42,7 @@ describe("groupBy", () => {
 			[1, "A", 10],
 			[2, "B", 20],
 		];
-		const result = groupBy({ rows, columnIndex: 1, retrieveIndexes: [] });
+		const result = groupBy_({ rows, columnIndex: 1, retrieveIndexes: [] });
 		expect(result).toEqual({});
 	});
 
@@ -52,7 +52,7 @@ describe("groupBy", () => {
 			[2, "B", 20],
 		];
 		expect(() =>
-			groupBy({
+			groupBy_({
 				rows,
 				columnIndex: 5,
 				retrieveIndexes: [0, 2],
@@ -66,7 +66,7 @@ describe("groupBy", () => {
 			[2, "B", 20],
 		];
 		expect(() =>
-			groupBy({
+			groupBy_({
 				rows,
 				columnIndex: 1,
 				retrieveIndexes: [0, 5],
@@ -80,7 +80,7 @@ describe("groupBy", () => {
 			[2, undefined, 20],
 			[3, "A", 30],
 		];
-		const result = groupBy({
+		const result = groupBy_({
 			rows,
 			columnIndex: 1,
 			retrieveIndexes: [0, 2],
@@ -98,10 +98,20 @@ describe("groupBy", () => {
 			["__proto__", 1],
 			["constructor", 2],
 		];
-		const result = groupBy({ rows, columnIndex: 0, retrieveIndexes: [1] });
+		const result = groupBy_({ rows, columnIndex: 0, retrieveIndexes: [1] });
 		expect(Object.getOwnPropertyDescriptor(result, "__proto__")?.value).toEqual(
 			[[1]],
 		);
 		expect(result.constructor).toEqual([[2]]);
+	});
+
+	it("ignores blank group keys, which GAS returns as empty strings", () => {
+		const rows = [
+			["A", 1],
+			["", 2],
+			[0, 3],
+		];
+		const result = groupBy_({ rows, columnIndex: 0, retrieveIndexes: [1] });
+		expect(result).toEqual({ A: [[1]], 0: [[3]] });
 	});
 });

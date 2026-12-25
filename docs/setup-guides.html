@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAS 通知関数セットアップガイド — sendToLine / sendToSlack</title>
+<title>GAS 通知関数セットアップガイド — sendToLine_ / sendToSlack_</title>
 <style>
   :root {
     --paper: #fbfcfa;
@@ -215,7 +215,7 @@
   <header>
     <p class="meta">gas-functions / docs — 2026年7月16日 検証・更新</p>
     <h1>GAS 通知関数セットアップガイド</h1>
-    <p class="lede"><code>sendToLine</code> と <code>sendToSlack</code> を使うための外部サービス側の事前準備手順。各サービスの公式ドキュメントに対して内容を検証済みです。</p>
+    <p class="lede"><code>sendToLine_</code> と <code>sendToSlack_</code> を使うための外部サービス側の事前準備手順。各サービスの公式ドキュメントに対して内容を検証済みです。</p>
   </header>
 
   <h3>検証結果サマリー</h3>
@@ -259,10 +259,10 @@
     </table>
   </div>
 
-  <!-- ============ sendToLine ============ -->
+  <!-- ============ sendToLine_ ============ -->
   <section class="guide line">
     <span class="eyebrow line">LINE Messaging API</span>
-    <h2>sendToLine セットアップガイド</h2>
+    <h2>sendToLine_ セットアップガイド</h2>
     <p>LINE Messaging API のプッシュメッセージでグループ等にテキストを送信するための準備手順です。</p>
 
     <h3>1. LINE 公式アカウントと Messaging API チャネルの準備</h3>
@@ -282,7 +282,7 @@
         <div class="flow-arrow">↓</div>
         <div class="flow-step">Webhook でグループ ID を取得</div>
         <div class="flow-arrow">↓</div>
-        <div class="flow-step">GAS から <code>sendToLine</code> で送信</div>
+        <div class="flow-step">GAS から <code>sendToLine_</code> で送信</div>
       </div>
     </figure>
 
@@ -310,11 +310,13 @@
   const events = JSON.parse(e.postData.contents).events;
   for (const event of events) {
     if (event.source.type === "group") {
-      Logger.log("Group ID: " + event.source.groupId);
+      console.log("Group ID: " + event.source.groupId);
     }
   }
   return ContentService.createTextOutput("OK");
 }</code></pre>
+
+    <div class="caution"><strong>注意:</strong> この <code>doPost</code> は ID の取得専用です。GAS の Web アプリはリクエストヘッダーを読めないため LINE の署名（<code>x-line-signature</code>）を検証できず、誰からのリクエストでも受け付けます。ID を取得したら Webhook をオフにし、デプロイを削除してください。</div>
 
     <h3>3. 料金プランとメッセージ通数</h3>
     <div class="table-wrap">
@@ -346,19 +348,21 @@
     <p>ブロック中のユーザーなど、実際に届かない相手はカウントされません。</p>
 
     <h3>4. GAS での使用例</h3>
+    <p>トークンはコードに直接書かず、GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に <code>LINE_CHANNEL_ACCESS_TOKEN</code> と <code>LINE_TARGET_ID</code> として保存します。</p>
     <pre class="code"><code>function notifyLine() {
-  sendToLine({
-    channelAccessToken: "YOUR_CHANNEL_ACCESS_TOKEN",
-    targetId: "YOUR_GROUP_ID",
+  const properties = PropertiesService.getScriptProperties();
+  sendToLine_({
+    channelAccessToken: properties.getProperty("LINE_CHANNEL_ACCESS_TOKEN"),
+    targetId: properties.getProperty("LINE_TARGET_ID"),
     text: "タスクが完了しました",
   });
 }</code></pre>
   </section>
 
-  <!-- ============ sendToSlack ============ -->
+  <!-- ============ sendToSlack_ ============ -->
   <section class="guide slack">
     <span class="eyebrow slack">Slack API</span>
-    <h2>sendToSlack セットアップガイド</h2>
+    <h2>sendToSlack_ セットアップガイド</h2>
     <p>Slack の <code>chat.postMessage</code> API でチャンネルにメッセージを送信するための準備手順です。</p>
 
     <figure class="flow">
@@ -376,7 +380,7 @@
         <div class="flow-arrow">↓</div>
         <div class="flow-step">チャンネル ID を取得<small>チャンネル詳細の最下部</small></div>
         <div class="flow-arrow">↓</div>
-        <div class="flow-step">GAS から <code>sendToSlack</code> で送信</div>
+        <div class="flow-step">GAS から <code>sendToSlack_</code> で送信</div>
       </div>
     </figure>
 
@@ -415,9 +419,12 @@
     <div class="caution"><strong>注意:</strong> 先にボットをチャンネルに招待しておくこと（<code>/invite @ボット名</code>）。招待していないと API が <code>channel_not_found</code> を返します。</div>
 
     <h3>5. GAS での使用例</h3>
+    <p>トークンはコードに直接書かず、GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に <code>SLACK_BOT_TOKEN</code> として保存します。</p>
+    <p><code>text</code> 内の <code>&lt;!channel&gt;</code> などの記法は既定で無効化されます。使う場合だけ <code>allowMarkup: true</code> を指定し、外部からの入力を含む文章には使わないでください。</p>
     <pre class="code"><code>function notifySlack() {
-  sendToSlack({
-    token: "xoxb-YOUR-BOT-TOKEN",
+  const properties = PropertiesService.getScriptProperties();
+  sendToSlack_({
+    token: properties.getProperty("SLACK_BOT_TOKEN"),
     channel: "C1234567890",
     text: "タスクが完了しました",
   });

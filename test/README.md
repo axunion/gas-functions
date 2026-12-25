@@ -81,6 +81,7 @@ setupSpreadsheetApp({
 - `SpreadsheetApp.openById("ss-id")` resolves against `spreadsheets`; `SpreadsheetApp.open(file)` resolves the same map using the file's ID (configure a Drive file and a spreadsheet with matching IDs).
 - `getActiveSpreadsheet()` returns `activeSpreadsheet` if set, otherwise the first entry in `spreadsheets`.
 - **Writes are captured**: `getRange(...).setValues(data)` writes back into the config's `data` array, so tests can assert on it afterwards (`expect(destination.sheets[0].data).toEqual([...])`).
+- **Formulas are detected**: a written string starting with `=` is stored as `EVALUATED_FORMULA`, and a leading `'` is stripped, as Sheets does.
 - Spreadsheet and sheet instances are memoized per config object, so `mockSpreadsheetApp.getActiveSpreadsheet().getActiveSheet()` returns the same mock the code under test used (useful for asserting `getRange` calls).
 
 ### UrlFetchApp
@@ -103,7 +104,7 @@ setupUrlFetchApp();
 // Simulate a 200 response
 mockFetchSuccess({ ok: true, data: "value" });
 
-// Simulate an HTTP error
+// Simulate an HTTP error (throws unless the request sets muteHttpExceptions, as in real GAS)
 mockFetchHttpError(500, { error: "server_error" });
 
 // Simulate a network failure
@@ -121,7 +122,7 @@ expect(mockUrlFetchApp.fetch).toHaveBeenCalledWith(
 
 ### Utilities
 
-`setupUtilities()` injects a minimal `Utilities` mock (currently `base64Decode` backed by Node's `Buffer`). Call it once in `beforeAll` for tests that decode base64 (e.g. `detectImageMimeType`).
+`setupUtilities()` injects a minimal `Utilities` mock (currently `base64Decode` backed by Node's `Buffer`, returning signed bytes as in real GAS). Call it once in `beforeAll` for tests that decode base64 (e.g. `detectImageMimeType`).
 
 ## Writing a New Test
 
@@ -129,7 +130,7 @@ expect(mockUrlFetchApp.fetch).toHaveBeenCalledWith(
 2. Import the function under test and the mocks you need:
    ```ts
    import { beforeEach, describe, expect, it, vi } from "vitest";
-   import { myFunction } from "../src/myFunction";
+   import { myFunction_ } from "../src/myFunction";
    import { setupDriveApp } from "./mocks";
    ```
 3. In `beforeEach`, reset mocks **first**, then set up:

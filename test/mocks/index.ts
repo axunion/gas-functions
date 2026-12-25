@@ -13,6 +13,7 @@ export {
 	createMockSheet,
 	createMockSpreadsheet,
 	createMockSpreadsheetApp,
+	EVALUATED_FORMULA,
 	type MockSheet,
 	type MockSpreadsheet,
 	type MockSpreadsheetAppConfig,

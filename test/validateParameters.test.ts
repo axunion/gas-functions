@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { validateParameters } from "../src/validateParameters";
+import { validateParameters_ } from "../src/validateParameters";
 
-describe("validateParameters", () => {
+describe("validateParameters_", () => {
 	it("returns valid values for valid parameters", () => {
 		const parameters = {
 			param1: "validString",
@@ -12,7 +12,7 @@ describe("validateParameters", () => {
 			{ name: "param2", maxlength: 50, required: true },
 		];
 
-		const result = validateParameters({
+		const result = validateParameters_({
 			inputValues: parameters,
 			acceptedRows,
 		});
@@ -27,7 +27,7 @@ describe("validateParameters", () => {
 		const acceptedRows = [{ name: "param1", maxlength: 20, required: true }];
 
 		expect(() =>
-			validateParameters({
+			validateParameters_({
 				inputValues: parameters,
 				acceptedRows,
 			}),
@@ -38,7 +38,7 @@ describe("validateParameters", () => {
 		const acceptedRows = [{ name: "param1", maxlength: 20, required: true }];
 
 		expect(() =>
-			validateParameters({
+			validateParameters_({
 				inputValues: {},
 				acceptedRows,
 			}),
@@ -51,7 +51,7 @@ describe("validateParameters", () => {
 			{ name: "param2", maxlength: 20, required: false },
 		];
 
-		const result = validateParameters({
+		const result = validateParameters_({
 			inputValues: { param2: "value" },
 			acceptedRows,
 		});
@@ -66,7 +66,7 @@ describe("validateParameters", () => {
 		const acceptedRows = [{ name: "param1", maxlength: 10, required: false }];
 
 		expect(() =>
-			validateParameters({
+			validateParameters_({
 				inputValues: parameters,
 				acceptedRows,
 			}),
@@ -80,7 +80,7 @@ describe("validateParameters", () => {
 		const acceptedRows = [{ name: "param1", maxlength: 50, required: false }];
 
 		expect(() =>
-			validateParameters({
+			validateParameters_({
 				inputValues: parameters,
 				acceptedRows,
 			}),
@@ -94,7 +94,7 @@ describe("validateParameters", () => {
 		const acceptedRows = [{ name: "param1", maxlength: 20, required: true }];
 
 		expect(() =>
-			validateParameters({
+			validateParameters_({
 				inputValues: parameters,
 				acceptedRows,
 			}),
@@ -111,7 +111,7 @@ describe("validateParameters", () => {
 			{ name: "param2", maxlength: 20, required: false },
 		];
 
-		const result = validateParameters({
+		const result = validateParameters_({
 			inputValues: parameters,
 			acceptedRows,
 		});
@@ -125,7 +125,7 @@ describe("validateParameters", () => {
 		};
 		const acceptedRows = [{ name: "param1", maxlength: 20, required: false }];
 
-		const result = validateParameters({
+		const result = validateParameters_({
 			inputValues: parameters,
 			acceptedRows,
 		});
@@ -143,7 +143,7 @@ describe("validateParameters", () => {
 			{ name: "param2", maxlength: 20, required: false },
 		];
 
-		const result = validateParameters({
+		const result = validateParameters_({
 			inputValues: parameters,
 			acceptedRows,
 		});
@@ -158,7 +158,7 @@ describe("validateParameters", () => {
 		const acceptedRows = [{ name: "param1", maxlength: 10, required: false }];
 
 		expect(() =>
-			validateParameters({
+			validateParameters_({
 				inputValues: parameters,
 				acceptedRows,
 			}),
@@ -174,7 +174,7 @@ describe("validateParameters", () => {
 		const acceptedRows = [{ name: "param1", maxlength: 20, required: false }];
 
 		expect(() =>
-			validateParameters({
+			validateParameters_({
 				inputValues: parameters,
 				acceptedRows,
 			}),
@@ -182,4 +182,19 @@ describe("validateParameters", () => {
 			'"param1" has an invalid type. Expected string or array of strings.',
 		);
 	});
+
+	it.each([[[""]], [["", ""]], [[" "]]])(
+		"throws if a required array contains only blank strings: %j",
+		(value) => {
+			expect(() =>
+				validateParameters_({
+					inputValues: { param1: value, param2: "x" },
+					acceptedRows: [
+						{ name: "param1", maxlength: 20, required: true },
+						{ name: "param2", maxlength: 20, required: true },
+					],
+				}),
+			).toThrow('"param1" is required.');
+		},
+	);
 });

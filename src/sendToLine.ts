@@ -8,7 +8,7 @@
  * @returns The HTTPResponse object from the LINE API call if successful.
  * @throws Error if `channelAccessToken` or `targetId` is empty, or if the LINE API returns a non-200 status.
  */
-function sendToLine(params: {
+function sendToLine_(params: {
 	channelAccessToken: string;
 	targetId: string;
 	text: string;
@@ -54,4 +54,4 @@ function sendToLine(params: {
 	return response;
 }
 
-export { sendToLine };
+export { sendToLine_ };
