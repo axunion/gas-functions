@@ -1,55 +1,59 @@
 # sendToLine_ セットアップガイド
 
-LINE Messaging API を使用してメッセージを送信するための事前準備手順です。
+LINE Messaging API のプッシュメッセージで、グループにテキストを送信するための準備手順と使用例です。
 
-## 1. LINE 公式アカウントと Messaging API チャネルの準備
+## 1. チャネルの準備とトークンの発行
 
-2024 年 9 月 4 日以降、LINE Developers Console から Messaging API チャネルを直接作成することはできません。先に LINE 公式アカウントを作成し、そこから Messaging API を有効化します。
+Messaging API チャネルは LINE Developers コンソールから直接作成できません。LINE 公式アカウントを作成し、そこで Messaging API を有効にします。
 
-1. [LINE Official Account Manager](https://manager.line.biz/) で LINE 公式アカウントを作成（2025 年 6 月 25 日以降、新規作成にはビジネスマネージャーとの接続が必須）
-2. LINE Official Account Manager の「設定」→「Messaging API」から Messaging API を有効化（このときプロバイダーを選択。**後から変更・連携解除はできない**ため慎重に選ぶ）
-3. [LINE Developers Console](https://developers.line.biz/console/) にログインし、作成された Messaging API チャネルを開く
-4. チャネルの「Messaging API」タブで **チャネルアクセストークン（長期）** を発行
-5. LINE Official Account Manager の「設定」→「アカウント設定」→「機能の利用」で「**グループ・複数人トークへの参加を許可する**」を有効化（未設定だとボットをグループに招待しても自動退出する）
+1. [LINE Official Account Manager](https://manager.line.biz/) で LINE 公式アカウントを作成する（日本では、ビジネスマネージャーとの接続が必須）
+2. 「設定」→「Messaging API」で Messaging API を有効にし、プロバイダーを選択する（**後から変更も連携解除もできない**）
+3. 「設定」→「アカウント設定」で、グループ・複数人トークへの参加を許可する（既定では無効で、許可するまでグループに招待できない）
+4. [LINE Developers コンソール](https://developers.line.biz/console/)で、作成されたチャネルの「Messaging API設定」タブを開き、**チャネルアクセストークン（長期）** を発行する
 
-## 2. グループ ID の取得方法
+長期のトークンには有効期限がありません。漏洩が疑われる場合は、同じタブで再発行し、3 章で保存する `LINE_CHANNEL_ACCESS_TOKEN` も更新してください。
 
-グループにメッセージを送信するには、グループ ID が必要です。
+## 2. グループ ID の取得
 
-### Webhook を使った取得手順
+グループ ID は、グループで発生したイベントの Webhook から取得します。受信用の Web アプリは一時的に公開するため、専用の GAS プロジェクトを新しく作ります。
 
-1. LINE Developers Console でチャネルの「Messaging API」タブを開く
-2. Webhook URL を設定する（例: GAS の Web アプリ URL）
-3. Webhook の利用をオンにする
-4. LINE 公式アカウント（ボット）を対象のグループに招待する
-5. 招待時に Webhook に送信されるイベントの `source.groupId` から ID を取得・保存する
+1. 新しい GAS プロジェクトに次のコードを貼り付ける
 
-### GAS で Webhook を受け取る例
+   ```javascript
+   function doPost(e) {
+     const events = JSON.parse(e.postData.contents).events;
+     for (const event of events) {
+       if (event.source.type === "group") {
+         PropertiesService.getScriptProperties().setProperty(
+           "LINE_GROUP_ID",
+           event.source.groupId,
+         );
+       }
+     }
+     return ContentService.createTextOutput("OK");
+   }
+   ```
 
-```javascript
-function doPost(e) {
-  const events = JSON.parse(e.postData.contents).events;
-  for (const event of events) {
-    if (event.source.type === "group") {
-      console.log("Group ID: " + event.source.groupId);
-    }
-  }
-  return ContentService.createTextOutput("OK");
-}
-```
+2. 「デプロイ」→「新しいデプロイ」で「ウェブアプリ」を選び、実行ユーザーを「自分」、アクセスできるユーザーを「全員」にしてデプロイする
+3. LINE Developers コンソールの「Messaging API設定」タブで、Webhook URL にウェブアプリの URL を設定し、「Webhookの利用」を有効にする
+4. LINE 公式アカウントを対象のグループに招待し、グループで何かメッセージを送る
+5. GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」で、`LINE_GROUP_ID` の値（`C` で始まる 33 文字）を控える
+6. 「Webhookの利用」を無効にし、「デプロイを管理」からデプロイをアーカイブする
 
-注意: この `doPost` は ID の取得専用です。GAS の Web アプリはリクエストヘッダーを読めないため LINE の署名（`x-line-signature`）を検証できず、誰からのリクエストでも受け付けます。ID を取得したら Webhook をオフにし、デプロイを削除してください。
+Webhook URL の「検証」は失敗することがあります。GAS の応答がリダイレクトになり、LINE が求めるステータスコード 200 にならないためです。`LINE_GROUP_ID` が保存されていれば問題ありません。
 
-## 3. 無料プランの制限
+> **注意:** この `doPost` は ID の取得専用です。GAS の Web アプリはリクエストヘッダーを読めないため、LINE の署名（`x-line-signature`）を検証できず、誰からのリクエストでも受け付けます。取得後は必ず手順 6 を行ってください。
 
-- コミュニケーションプラン（月額無料）は月 **200 通**まで無料
-- メッセージ通数は「送信リクエスト数 × 送信対象の人数」でカウント（1 リクエスト内の吹き出し数は無関係）
-- 例: 10 人のグループに 1 回送信 = 10 通としてカウント
-- ブロック中のユーザーなど実際に届かない相手はカウントされない。応答メッセージ（reply）は無料
+## 3. GAS での使用例
 
-## 4. GAS での使用例
+先に `src/sendToLine.ts` を、使用する GAS プロジェクトにコピーします。末尾の `export` 行を削除し、JavaScript に変換してください（詳しくは [README の Usage](../README.md#usage) を参照）。
 
-トークンはコードに直接書かず、GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に `LINE_CHANNEL_ACCESS_TOKEN` と `LINE_TARGET_ID` として保存します。
+`sendToLine_` を使うプロジェクトのスクリプト プロパティに、次の 2 つを保存します。トークンはコードに直接書かないでください。
+
+- `LINE_CHANNEL_ACCESS_TOKEN`: 1 章で発行したトークン
+- `LINE_TARGET_ID`: 2 章で控えたグループ ID
+
+次のコードは、コピーした `sendToLine_` を呼び出す例です。用途に合わせて書き換えてください。
 
 ```javascript
 function notifyLine() {
@@ -61,3 +65,11 @@ function notifyLine() {
   });
 }
 ```
+
+## 4. 無料プランの送信上限
+
+無料のコミュニケーションプランで送信できるのは月 **200 通**までです。上限を超える送信はエラーになります。
+
+通数は、送信 1 回ごとに送信先の人数分を数えます。10 人のグループに 1 回送ると 10 通です。ブロック中のユーザーなど、実際に届かない相手は数えません。
+
+最新の料金は[料金プラン](https://www.lycbiz.com/jp/service/line-official-account/plan/)を参照してください。

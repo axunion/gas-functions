@@ -6,349 +6,327 @@
 <title>GAS 通知関数セットアップガイド — sendToLine_ / sendToSlack_</title>
 <style>
   :root {
-    --paper: #fbfcfa;
-    --surface: #f2f4f0;
-    --ink: #23281f;
-    --ink-soft: #5c6357;
-    --rule: #dde1d9;
-    --line-green: #06c755;
-    --line-green-ink: #04833a;
-    --slack-purple: #611f69;
-    --slack-purple-ink: #611f69;
-    --caution-bg: #fdf6e3;
-    --caution-border: #e4c465;
-    --caution-ink: #7a5d0e;
-    --ok: #04833a;
-    --code-bg: #eef1ec;
-    --accent-soft-line: #e2f6ea;
-    --accent-soft-slack: #f3e9f4;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --paper: #171a15;
-      --surface: #20241d;
-      --ink: #e7eae3;
-      --ink-soft: #a4ab9d;
-      --rule: #343a30;
-      --line-green: #2bd575;
-      --line-green-ink: #4fe08c;
-      --slack-purple: #c98fd4;
-      --slack-purple-ink: #d5a5de;
-      --caution-bg: #2c2617;
-      --caution-border: #8a6d1e;
-      --caution-ink: #e3c56a;
-      --ok: #4fe08c;
-      --code-bg: #232821;
-      --accent-soft-line: #1c3527;
-      --accent-soft-slack: #33253a;
-    }
+    color-scheme: light;
+    --text: #1f2328;
+    --muted: #59636e;
+    --border: #d9dee3;
+    --subtle: #f6f8fa;
+    --accent: #0b62c4;
+    --accent-soft: #eaf3fd;
+    --caution: #9a6700;
+    --caution-soft: #fff8e5;
+    --header: 3.5rem;
   }
 
   * { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--header) + 1.5rem); -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic Medium", "Yu Gothic", "Noto Sans JP", sans-serif;
-    line-height: 1.85;
+    background: #fff;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
     font-size: 16px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
   }
-  main {
-    max-width: 46rem;
-    margin: 0 auto;
-    padding: 3rem 1.25rem 5rem;
-  }
-  h1, h2, h3 { line-height: 1.4; text-wrap: balance; font-weight: 700; }
-  h1 { font-size: 1.7rem; margin: 0 0 0.5rem; }
-  h2 { font-size: 1.3rem; margin: 0; }
-  h3 { font-size: 1.05rem; margin: 2.2rem 0 0.6rem; }
-  p { margin: 0.7rem 0; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .meta {
-    color: var(--ink-soft);
+  /* レイアウト */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner, .layout { max-width: 1320px; margin: 0 auto; padding: 0 2rem; }
+  .topbar-inner { display: flex; align-items: center; justify-content: space-between; height: var(--header); }
+  .brand { color: var(--text); font-weight: 700; text-decoration: none; }
+  .topbar nav { display: none; gap: 1.25rem; font-size: 0.9rem; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 4rem; }
+  .sidebar {
+    position: sticky;
+    top: var(--header);
+    align-self: start;
+    max-height: calc(100vh - var(--header));
+    overflow-y: auto;
+    padding: 2.5rem 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .sidebar ul { list-style: none; margin: 0 0 1.5rem; padding: 0; }
+  .sidebar ul ul { margin: 0.25rem 0 0; border-left: 1px solid var(--border); }
+  .sidebar a { display: block; padding: 0.35rem 0; color: var(--muted); text-decoration: none; }
+  .sidebar ul ul a { padding-left: 1rem; }
+  .sidebar > ul > li > a { color: var(--text); font-weight: 700; }
+  .sidebar a:hover { color: var(--accent); }
+  main { padding: 2.5rem 0 5rem; }
+
+  /* 本文 */
+  h1, h2, h3 { line-height: 1.4; }
+  h1, h2, h3, .node { word-break: auto-phrase; }
+  h1 { font-size: 2rem; margin: 0 0 0.75rem; }
+  h2 { font-size: 1.6rem; margin: 0 0 0.75rem; }
+  h3 { font-size: 1.2rem; margin: 2.75rem 0 0.75rem; }
+  p { margin: 0.75rem 0; }
+  .lede { color: var(--muted); }
+  section.guide { margin-top: 4rem; padding-top: 3rem; border-top: 1px solid var(--border); }
+  ul { padding-left: 1.5rem; }
+  li { margin: 0.4rem 0; }
+  ol.steps { list-style: none; counter-reset: step; margin: 1rem 0; padding: 0; }
+  ol.steps > li { counter-increment: step; position: relative; margin: 0.85rem 0; padding-left: 2.5rem; }
+  ol.steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0.1rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
     font-size: 0.85rem;
-    margin-bottom: 0.4rem;
-  }
-  .lede { color: var(--ink-soft); margin-top: 0; }
-
-  .eyebrow {
-    display: inline-block;
-    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 0.15rem 0.6rem;
-    border-radius: 3px;
-    margin-bottom: 0.5rem;
+    line-height: 1.6rem;
+    text-align: center;
   }
-  .eyebrow.line { background: var(--accent-soft-line); color: var(--line-green-ink); }
-  .eyebrow.slack { background: var(--accent-soft-slack); color: var(--slack-purple-ink); }
 
-  section.guide {
-    margin-top: 3.5rem;
-    padding-top: 2.5rem;
-    border-top: 3px solid var(--rule);
-  }
-  section.guide.line { border-top-color: var(--line-green); }
-  section.guide.slack { border-top-color: var(--slack-purple); }
-
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    font-size: 0.9rem;
-    line-height: 1.6;
-  }
-  .table-wrap { overflow-x: auto; margin: 1rem 0; }
-  th, td {
-    border: 1px solid var(--rule);
-    padding: 0.55rem 0.75rem;
-    text-align: left;
-    vertical-align: top;
-  }
-  th { background: var(--surface); font-weight: 700; white-space: nowrap; }
-  td.num { font-variant-numeric: tabular-nums; }
-  .verdict-ok { color: var(--ok); font-weight: 700; white-space: nowrap; }
-  .verdict-fix { color: var(--caution-ink); font-weight: 700; white-space: nowrap; }
-
-  ol.steps { padding-left: 1.4rem; margin: 0.8rem 0; }
-  ol.steps li { margin: 0.45rem 0; }
-  ul { padding-left: 1.4rem; margin: 0.8rem 0; }
-  ul li { margin: 0.35rem 0; }
-
-  code {
-    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.85em;
-    background: var(--code-bg);
-    padding: 0.1em 0.4em;
-    border-radius: 4px;
-  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.875em; }
+  :not(pre) > code { background: var(--subtle); border-radius: 4px; padding: 0.15em 0.35em; }
   pre.code {
-    background: var(--code-bg);
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    padding: 1rem 1.2rem;
-    overflow-x: auto;
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
     margin: 1rem 0;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    line-height: 1.65;
   }
-  pre.code code { background: none; padding: 0; font-size: 0.82rem; line-height: 1.7; }
+
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.925rem; line-height: 1.6; }
+  th, td { padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { background: var(--subtle); white-space: nowrap; }
+  td code { white-space: nowrap; }
 
   .caution {
-    background: var(--caution-bg);
-    border-left: 4px solid var(--caution-border);
-    color: var(--caution-ink);
-    border-radius: 0 8px 8px 0;
-    padding: 0.7rem 1rem;
-    margin: 1rem 0;
-    font-size: 0.9rem;
+    background: var(--caution-soft);
+    border-left: 4px solid var(--caution);
+    margin: 1.25rem 0;
+    padding: 0.8rem 1.1rem;
   }
-  .caution strong { color: inherit; }
+  .caution strong { color: var(--caution); }
 
-  /* CSS 製フロー図 */
-  figure.flow {
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    padding: 1rem 1.2rem 1.3rem;
-    margin: 1rem 0;
-  }
-  figure.flow figcaption {
-    font-size: 0.78rem;
-    color: var(--ink-soft);
-    letter-spacing: 0.06em;
-    margin-bottom: 0.8rem;
-    font-weight: 700;
-  }
-  .flow-steps {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    max-width: 30rem;
-    margin: 0 auto;
-  }
-  .flow-step {
-    background: var(--paper);
-    border: 1px solid var(--rule);
-    border-left-width: 4px;
+  /* 図 */
+  figure { margin: 1.5rem 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: 8px; }
+  figcaption { margin-bottom: 1rem; font-size: 0.875rem; font-weight: 700; }
+  .flow { display: flex; align-items: stretch; }
+  .node {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.9rem 0.6rem;
+    border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 0.5rem 0.9rem;
-    font-size: 0.85rem;
-    line-height: 1.6;
-  }
-  .flow-step small { display: block; color: var(--ink-soft); font-size: 0.78rem; }
-  section.line .flow-step { border-left-color: var(--line-green); }
-  section.slack .flow-step { border-left-color: var(--slack-purple); }
-  .flow-arrow {
+    font-size: 0.875rem;
+    line-height: 1.5;
     text-align: center;
-    color: var(--ink-soft);
-    font-size: 0.9rem;
-    line-height: 1.6;
-    user-select: none;
   }
-  .flow-branch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.7rem;
-  }
-  @media (max-width: 480px) {
-    .flow-branch { grid-template-columns: 1fr; }
+  .node.key { border-color: var(--accent); background: var(--accent-soft); }
+  .node.key code { background: none; padding: 0; }
+  .node b { display: block; }
+  .node small { display: block; color: var(--muted); font-size: 0.8rem; }
+  .icon { display: block; width: 28px; height: 28px; margin: 0 auto 0.4rem; color: var(--accent); }
+  .arrow { flex: none; align-self: center; width: 24px; height: 24px; margin: 0 0.4rem; color: var(--muted); }
+
+  footer.sources { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 0.875rem; }
+  footer.sources h2 { font-size: 1rem; }
+
+  @media (max-width: 900px) {
+    .topbar-inner, .layout { padding: 0 1.25rem; }
+    .topbar nav { display: flex; }
+    .layout { display: block; }
+    .sidebar { display: none; }
+    main { padding-top: 1.75rem; }
   }
 
-  a { color: var(--line-green-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  section.slack a { color: var(--slack-purple-ink); }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.35rem; }
+    h3 { font-size: 1.1rem; }
+    section.guide { margin-top: 3rem; padding-top: 2rem; }
+    ol.steps > li { padding-left: 2.1rem; }
+    ol.steps pre.code { margin-left: -2.1rem; }
+    pre.code { padding: 0.85rem; font-size: 0.875rem; }
 
-  footer.sources {
-    margin-top: 4rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--rule);
-    font-size: 0.82rem;
-    color: var(--ink-soft);
+    /* 図は縦に並べる */
+    .flow { flex-direction: column; }
+    .node { display: grid; grid-template-columns: 28px 1fr; column-gap: 0.9rem; align-items: center; padding: 0.7rem 0.9rem; text-align: left; }
+    .icon { margin: 0; }
+    .arrow { margin: 0.3rem 0; transform: rotate(90deg); }
+
+    /* 表は 1 行を 1 ブロックとして表示する */
+    thead { display: none; }
+    table, tbody, tr, td { display: block; }
+    table { border-top: 1px solid var(--border); }
+    tr { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+    td { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; padding: 0.2rem 0; border: 0; }
+    td::before { content: attr(data-label); color: var(--muted); font-size: 0.85rem; }
   }
-  footer.sources h2 { font-size: 0.95rem; margin-bottom: 0.5rem; }
-  footer.sources ul { margin: 0.4rem 0; }
-
-  :focus-visible { outline: 2px solid var(--line-green); outline-offset: 2px; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+</svg>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">gas-functions</a>
+    <nav aria-label="関数">
+      <a href="#line">LINE</a>
+      <a href="#slack">Slack</a>
+    </nav>
+  </div>
+</header>
+<div class="layout" id="top">
+  <nav class="sidebar" aria-label="目次">
+    <ul>
+      <li><a href="#top">しくみ</a></li>
+      <li><a href="#line">sendToLine_</a>
+        <ul>
+          <li><a href="#line-1">1. チャネルの準備とトークンの発行</a></li>
+          <li><a href="#line-2">2. グループ ID の取得</a></li>
+          <li><a href="#line-3">3. GAS での使用例</a></li>
+          <li><a href="#line-4">4. 無料プランの送信上限</a></li>
+        </ul>
+      </li>
+      <li><a href="#slack">sendToSlack_</a>
+        <ul>
+          <li><a href="#slack-1">1. Slack アプリの作成</a></li>
+          <li><a href="#slack-2">2. 権限の設定とトークンの取得</a></li>
+          <li><a href="#slack-3">3. チャンネルの準備</a></li>
+          <li><a href="#slack-4">4. GAS での使用例</a></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
 <main>
   <header>
-    <p class="meta">gas-functions / docs — 2026年7月16日 検証・更新</p>
     <h1>GAS 通知関数セットアップガイド</h1>
-    <p class="lede"><code>sendToLine_</code> と <code>sendToSlack_</code> を使うための外部サービス側の事前準備手順。各サービスの公式ドキュメントに対して内容を検証済みです。</p>
+    <p class="lede"><code>sendToLine_</code> と <code>sendToSlack_</code> を使うための、外部サービス側の準備手順と使用例です。最終更新: 2026年12月26日</p>
   </header>
 
-  <h3>検証結果サマリー</h3>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr><th>項目</th><th>旧記述</th><th>検証結果</th><th>判定</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>LINE: チャネル作成手順</td>
-          <td>Developers Console で Messaging API チャネルを直接作成</td>
-          <td>2024年9月4日に廃止。LINE 公式アカウント作成 → Messaging API 有効化の流れに変更。2025年6月25日からは新規作成時にビジネスマネージャー接続が必須</td>
-          <td class="verdict-fix">要修正 → 修正済</td>
-        </tr>
-        <tr>
-          <td>LINE: グループ参加許可の設定場所</td>
-          <td>チャネルの「Messaging API」タブ</td>
-          <td>LINE Official Account Manager の「設定 → アカウント設定 → 機能の利用」で設定する</td>
-          <td class="verdict-fix">要修正 → 修正済</td>
-        </tr>
-        <tr>
-          <td>LINE: チャネルアクセストークン（長期）</td>
-          <td>「Messaging API」タブで発行</td>
-          <td>現在も同じ</td>
-          <td class="verdict-ok">正確</td>
-        </tr>
-        <tr>
-          <td>LINE: 無料枠 月200通</td>
-          <td>月200通・人数分カウント</td>
-          <td>コミュニケーションプラン（月額0円）で月200通。グループ送信は「送信リクエスト数 × 人数」でカウント（公式 FAQ で確認）</td>
-          <td class="verdict-ok">正確</td>
-        </tr>
-        <tr>
-          <td>Slack: アプリ作成〜トークン取得手順</td>
-          <td>Create New App → From scratch → chat:write → Install to Workspace</td>
-          <td>現在も同じ手順。ただし原文が英語だったため日本語化</td>
-          <td class="verdict-ok">正確（日本語化）</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <!-- ============ sendToLine_ ============ -->
-  <section class="guide line">
-    <span class="eyebrow line">LINE Messaging API</span>
-    <h2>sendToLine_ セットアップガイド</h2>
-    <p>LINE Messaging API のプッシュメッセージでグループ等にテキストを送信するための準備手順です。</p>
-
-    <h3>1. LINE 公式アカウントと Messaging API チャネルの準備</h3>
-    <p>2024年9月4日以降、LINE Developers Console から Messaging API チャネルを直接作成することはできません。先に LINE 公式アカウントを作成し、そこから Messaging API を有効化します。</p>
-
-    <figure class="flow">
-      <figcaption>セットアップの全体フロー</figcaption>
-      <div class="flow-steps">
-        <div class="flow-step">LINE 公式アカウントを作成<small>LINE Official Account Manager ／ ビジネスマネージャー接続が必須</small></div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">Messaging API を有効化<small>設定 → Messaging API ／ プロバイダー選択は後から変更不可</small></div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-branch">
-          <div class="flow-step">チャネルアクセストークン（長期）を発行<small>LINE Developers Console の「Messaging API」タブ</small></div>
-          <div class="flow-step">グループ・複数人トークへの参加を許可<small>Official Account Manager：設定 → アカウント設定 → 機能の利用</small></div>
+    <figure>
+      <figcaption>メッセージが届くまでのしくみ</figcaption>
+      <div class="flow">
+        <div class="node">
+          <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
+          <div><b>呼び出し側の関数</b><small>自分で書く（例: <code>notifyLine</code>）</small></div>
         </div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">Webhook でグループ ID を取得</div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">GAS から <code>sendToLine_</code> で送信</div>
+        <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="node key">
+          <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>
+          <div><b>送信用の関数</b><small><code>src/</code> からコピーする</small></div>
+        </div>
+        <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="node">
+          <svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>
+          <div><b>LINE / Slack の API</b><small>トークンで認証</small></div>
+        </div>
+        <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="node">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+          <div><b>グループ / チャンネル</b><small>メッセージが届く</small></div>
+        </div>
       </div>
     </figure>
 
+  <!-- ============ sendToLine_ ============ -->
+  <section class="guide" id="line">
+    <h2>sendToLine_ セットアップガイド</h2>
+    <p>LINE Messaging API のプッシュメッセージで、グループにテキストを送信するための準備手順と使用例です。</p>
+
+    <p>準備では、次の 2 つの値を用意します。</p>
+    <table>
+      <thead><tr><th>パラメータ</th><th>用意する値</th><th>取得場所</th></tr></thead>
+      <tbody>
+        <tr><td data-label="パラメータ"><span><code>channelAccessToken</code></span></td><td data-label="用意する値"><span>チャネルアクセストークン（長期）</span></td><td data-label="取得場所"><span>LINE Developers コンソール（<a href="#line-1">1 章</a>）</span></td></tr>
+        <tr><td data-label="パラメータ"><span><code>targetId</code></span></td><td data-label="用意する値"><span>グループ ID</span></td><td data-label="取得場所"><span>Webhook で受信（<a href="#line-2">2 章</a>）</span></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="line-1">1. チャネルの準備とトークンの発行</h3>
+    <p>Messaging API チャネルは LINE Developers コンソールから直接作成できません。LINE 公式アカウントを作成し、そこで Messaging API を有効にします。</p>
     <ol class="steps">
-      <li><a href="https://manager.line.biz/">LINE Official Account Manager</a> で LINE 公式アカウントを作成（2025年6月25日以降、新規作成にはビジネスマネージャーとの接続が必須）</li>
-      <li>LINE Official Account Manager の「設定」→「Messaging API」から Messaging API を有効化</li>
-      <li><a href="https://developers.line.biz/console/">LINE Developers Console</a> にログインし、作成された Messaging API チャネルを開く</li>
-      <li>チャネルの「Messaging API」タブで <strong>チャネルアクセストークン（長期）</strong> を発行</li>
-      <li>LINE Official Account Manager の「設定」→「アカウント設定」→「機能の利用」で「<strong>グループ・複数人トークへの参加を許可する</strong>」を有効化</li>
+      <li><a href="https://manager.line.biz/">LINE Official Account Manager</a> で LINE 公式アカウントを作成する（日本では、ビジネスマネージャーとの接続が必須）</li>
+      <li>「設定」→「Messaging API」で Messaging API を有効にし、プロバイダーを選択する（<strong>後から変更も連携解除もできない</strong>）</li>
+      <li>「設定」→「アカウント設定」で、グループ・複数人トークへの参加を許可する（既定では無効で、許可するまでグループに招待できない）</li>
+      <li><a href="https://developers.line.biz/console/">LINE Developers コンソール</a>で、作成されたチャネルの「Messaging API設定」タブを開き、<strong>チャネルアクセストークン（長期）</strong> を発行する</li>
     </ol>
+    <p>長期のトークンには有効期限がありません。漏洩が疑われる場合は、同じタブで再発行し、3 章で保存する <code>LINE_CHANNEL_ACCESS_TOKEN</code> も更新してください。</p>
 
-    <div class="caution"><strong>注意:</strong> Messaging API 有効化時のプロバイダー選択は、後から変更も連携解除もできません。また、グループ参加を許可していない状態でボットをグループに招待すると自動退出します。</div>
-
-    <h3>2. グループ ID の取得方法（Webhook 経由）</h3>
+    <h3 id="line-2">2. グループ ID の取得</h3>
+    <p>グループ ID は、グループで発生したイベントの Webhook から取得します。受信用の Web アプリは一時的に公開するため、専用の GAS プロジェクトを新しく作ります。</p>
+    <figure>
+      <figcaption>グループ ID を取得する流れ</figcaption>
+      <div class="flow">
+        <div class="node">
+          <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+          <div><b>LINE グループ</b><small>招待・メッセージ送信</small></div>
+        </div>
+        <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="node">
+          <svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>
+          <div><b>LINE プラットフォーム</b><small>Webhook を送信</small></div>
+        </div>
+        <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="node key">
+          <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
+          <div><b>専用の GAS プロジェクト</b><small><code>doPost</code> で受信</small></div>
+        </div>
+        <svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="node">
+          <svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>
+          <div><b>スクリプト プロパティ</b><small><code>LINE_GROUP_ID</code> に保存</small></div>
+        </div>
+      </div>
+    </figure>
     <ol class="steps">
-      <li>LINE Developers Console でチャネルの「Messaging API」タブを開く</li>
-      <li>Webhook URL を設定する（例: GAS の Web アプリ URL）</li>
-      <li>Webhook の利用をオンにする</li>
-      <li>LINE 公式アカウント（ボット）を対象のグループに招待する</li>
-      <li>招待時に届くイベントの <code>source.groupId</code> から ID を取得・保存する</li>
-    </ol>
-
-    <p>GAS 側で Webhook を受け取る例:</p>
-    <pre class="code"><code>function doPost(e) {
+      <li>新しい GAS プロジェクトに次のコードを貼り付ける
+      <pre class="code"><code>function doPost(e) {
   const events = JSON.parse(e.postData.contents).events;
   for (const event of events) {
     if (event.source.type === "group") {
-      console.log("Group ID: " + event.source.groupId);
+      PropertiesService.getScriptProperties().setProperty(
+        "LINE_GROUP_ID",
+        event.source.groupId,
+      );
     }
   }
   return ContentService.createTextOutput("OK");
 }</code></pre>
+      </li>
+      <li>「デプロイ」→「新しいデプロイ」で「ウェブアプリ」を選び、実行ユーザーを「自分」、アクセスできるユーザーを「全員」にしてデプロイする</li>
+      <li>LINE Developers コンソールの「Messaging API設定」タブで、Webhook URL にウェブアプリの URL を設定し、「Webhookの利用」を有効にする</li>
+      <li>LINE 公式アカウントを対象のグループに招待し、グループで何かメッセージを送る</li>
+      <li>GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」で、<code>LINE_GROUP_ID</code> の値（<code>C</code> で始まる 33 文字）を控える</li>
+      <li>「Webhookの利用」を無効にし、「デプロイを管理」からデプロイをアーカイブする</li>
+    </ol>
+    <p>Webhook URL の「検証」は失敗することがあります。GAS の応答がリダイレクトになり、LINE が求めるステータスコード 200 にならないためです。<code>LINE_GROUP_ID</code> が保存されていれば問題ありません。</p>
+    <div class="caution"><strong>注意:</strong> この <code>doPost</code> は ID の取得専用です。GAS の Web アプリはリクエストヘッダーを読めないため、LINE の署名（<code>x-line-signature</code>）を検証できず、誰からのリクエストでも受け付けます。取得後は必ず手順 6 を行ってください。</div>
 
-    <div class="caution"><strong>注意:</strong> この <code>doPost</code> は ID の取得専用です。GAS の Web アプリはリクエストヘッダーを読めないため LINE の署名（<code>x-line-signature</code>）を検証できず、誰からのリクエストでも受け付けます。ID を取得したら Webhook をオフにし、デプロイを削除してください。</div>
-
-    <h3>3. 料金プランとメッセージ通数</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>プラン</th><th>月額（税別）</th><th>無料メッセージ数 / 月</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>コミュニケーションプラン</td><td class="num">0円</td><td class="num">200通</td></tr>
-          <tr><td>ライトプラン</td><td class="num">5,000円</td><td class="num">5,000通</td></tr>
-          <tr><td>スタンダードプラン</td><td class="num">15,000円</td><td class="num">30,000通（追加 3円/通〜）</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>通数は「<strong>送信リクエスト数 × 送信対象の人数</strong>」でカウントされます。1 リクエスト内の吹き出し（メッセージオブジェクト）数は関係ありません。</p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>送信例</th><th>カウント</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>10人のグループに 1回送信</td><td class="num">10通</td></tr>
-          <tr><td>5人のグループに吹き出し3つを 1リクエストで送信</td><td class="num">5通</td></tr>
-          <tr><td>40人のグループに 15回送信</td><td class="num">600通（無料枠超過）</td></tr>
-          <tr><td>応答メッセージ（reply）</td><td class="num">0通（無料）</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>ブロック中のユーザーなど、実際に届かない相手はカウントされません。</p>
-
-    <h3>4. GAS での使用例</h3>
-    <p>トークンはコードに直接書かず、GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に <code>LINE_CHANNEL_ACCESS_TOKEN</code> と <code>LINE_TARGET_ID</code> として保存します。</p>
+    <h3 id="line-3">3. GAS での使用例</h3>
+    <p>先に <code>src/sendToLine.ts</code> を、使用する GAS プロジェクトにコピーします。末尾の <code>export</code> 行を削除し、JavaScript に変換してください（詳しくは <a href="../README.md#usage">README の Usage</a> を参照）。</p>
+    <p><code>sendToLine_</code> を使うプロジェクトのスクリプト プロパティに、次の 2 つを保存します。トークンはコードに直接書かないでください。</p>
+    <ul>
+      <li><code>LINE_CHANNEL_ACCESS_TOKEN</code>: 1 章で発行したトークン</li>
+      <li><code>LINE_TARGET_ID</code>: 2 章で控えたグループ ID</li>
+    </ul>
+    <p>次のコードは、コピーした <code>sendToLine_</code> を呼び出す例です。用途に合わせて書き換えてください。</p>
     <pre class="code"><code>function notifyLine() {
   const properties = PropertiesService.getScriptProperties();
   sendToLine_({
@@ -357,70 +335,61 @@
     text: "タスクが完了しました",
   });
 }</code></pre>
+
+    <h3 id="line-4">4. 無料プランの送信上限</h3>
+    <p>無料のコミュニケーションプランで送信できるのは月 <strong>200 通</strong>までです。上限を超える送信はエラーになります。</p>
+    <p>通数は、送信 1 回ごとに送信先の人数分を数えます。ブロック中のユーザーなど、実際に届かない相手は数えません。</p>
+    <table>
+      <thead><tr><th>送信例</th><th>通数</th></tr></thead>
+      <tbody>
+        <tr><td data-label="送信例"><span>10 人のグループに 1 回</span></td><td data-label="通数"><span>10 通</span></td></tr>
+        <tr><td data-label="送信例"><span>10 人のグループに 20 回</span></td><td data-label="通数"><span>200 通（無料プランの上限）</span></td></tr>
+      </tbody>
+    </table>
+    <p>最新の料金は<a href="https://www.lycbiz.com/jp/service/line-official-account/plan/">料金プラン</a>を参照してください。</p>
   </section>
 
   <!-- ============ sendToSlack_ ============ -->
-  <section class="guide slack">
-    <span class="eyebrow slack">Slack API</span>
+  <section class="guide" id="slack">
     <h2>sendToSlack_ セットアップガイド</h2>
-    <p>Slack の <code>chat.postMessage</code> API でチャンネルにメッセージを送信するための準備手順です。</p>
+    <p>Slack の <code>chat.postMessage</code> API でチャンネルにメッセージを送信するための準備手順と使用例です。</p>
 
-    <figure class="flow">
-      <figcaption>セットアップの全体フロー</figcaption>
-      <div class="flow-steps">
-        <div class="flow-step">Slack アプリを作成<small>Create New App → From scratch</small></div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">Bot Token Scope を追加<small><code>chat:write</code></small></div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">ワークスペースにインストール<small>Install to Workspace</small></div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">Bot User OAuth Token を取得<small><code>xoxb-...</code></small></div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">ボットをチャンネルに招待<small><code>/invite @ボット名</code></small></div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">チャンネル ID を取得<small>チャンネル詳細の最下部</small></div>
-        <div class="flow-arrow">↓</div>
-        <div class="flow-step">GAS から <code>sendToSlack_</code> で送信</div>
-      </div>
-    </figure>
+    <p>準備では、次の 2 つの値を用意します。</p>
+    <table>
+      <thead><tr><th>パラメータ</th><th>用意する値</th><th>取得場所</th></tr></thead>
+      <tbody>
+        <tr><td data-label="パラメータ"><span><code>token</code></span></td><td data-label="用意する値"><span>ボットのトークン</span></td><td data-label="取得場所"><span>Slack アプリの設定画面（<a href="#slack-2">2 章</a>）</span></td></tr>
+        <tr><td data-label="パラメータ"><span><code>channel</code></span></td><td data-label="用意する値"><span>チャンネル ID</span></td><td data-label="取得場所"><span>Slack のチャンネル詳細（<a href="#slack-3">3 章</a>）</span></td></tr>
+      </tbody>
+    </table>
 
-    <h3>1. Slack アプリの作成</h3>
+    <h3 id="slack-1">1. Slack アプリの作成</h3>
     <ol class="steps">
-      <li><a href="https://api.slack.com/apps">Slack API: Your Apps</a> を開き、<strong>Create New App</strong> をクリック</li>
-      <li><strong>From scratch</strong> を選択し、アプリ名を入力して対象のワークスペースを選択</li>
+      <li><a href="https://api.slack.com/apps">Slack API: Your Apps</a> を開き、<strong>Create New App</strong> をクリックする</li>
+      <li><strong>Pick features</strong> を選び、<strong>Continue</strong> をクリックする</li>
+      <li>アプリ名を入力し、対象のワークスペースを選択する</li>
+      <li>確認ページまで <strong>Continue</strong> で進み、<strong>Create</strong> をクリックする（スコープ未設定の警告が出たら <strong>Create Anyway</strong>）</li>
+    </ol>
+
+    <h3 id="slack-2">2. 権限の設定とトークンの取得</h3>
+    <ol class="steps">
       <li>サイドバーの <strong>OAuth &amp; Permissions</strong> を開く</li>
+      <li><strong>Scopes</strong> &gt; <strong>Bot Token Scopes</strong> に <code>chat:write</code> を追加する（送信だけなら他のスコープは不要）</li>
+      <li>ページ上部の <strong>Install to Workspace</strong> をクリックし、承認する</li>
+      <li><strong>OAuth Tokens</strong> に表示されるボットのトークン（<code>xoxb-...</code>）をコピーする</li>
     </ol>
 
-    <h3>2. Bot Token Scopes の設定</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>スコープ</th><th>用途</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>chat:write</code></td><td>メッセージ投稿に必須。送信だけなら他のスコープは不要</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p><strong>OAuth &amp; Permissions</strong> → <strong>Scopes</strong> → <strong>Bot Token Scopes</strong> で追加します。</p>
-
-    <h3>3. ワークスペースへのインストールとトークン取得</h3>
+    <h3 id="slack-3">3. チャンネルの準備</h3>
     <ol class="steps">
-      <li><strong>OAuth &amp; Permissions</strong> 上部の <strong>Install to Workspace</strong> をクリックして承認</li>
-      <li><strong>Bot User OAuth Token</strong>（<code>xoxb-...</code>）をコピー — これが <code>token</code> パラメータになる</li>
+      <li>対象のチャンネルで <code>/invite @ボット名</code> を実行し、ボットを招待する</li>
+      <li>チャンネル名を右クリックして <strong>チャンネル詳細を表示</strong> を選び、最下部の <strong>チャンネル ID</strong>（例: <code>C1234567890</code>）をコピーする</li>
     </ol>
+    <p>招待していないチャンネルに送信すると、<code>not_in_channel</code> または <code>channel_not_found</code> エラーになります。</p>
 
-    <h3>4. チャンネル ID の取得</h3>
-    <ol class="steps">
-      <li>Slack で対象チャンネルを右クリック</li>
-      <li><strong>チャンネル詳細を表示</strong> を選択</li>
-      <li>詳細パネル最下部の <strong>チャンネル ID</strong>（例: <code>C1234567890</code>）をコピー</li>
-    </ol>
-    <div class="caution"><strong>注意:</strong> 先にボットをチャンネルに招待しておくこと（<code>/invite @ボット名</code>）。招待していないと API が <code>channel_not_found</code> を返します。</div>
-
-    <h3>5. GAS での使用例</h3>
-    <p>トークンはコードに直接書かず、GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に <code>SLACK_BOT_TOKEN</code> として保存します。</p>
-    <p><code>text</code> 内の <code>&lt;!channel&gt;</code> などの記法は既定で無効化されます。使う場合だけ <code>allowMarkup: true</code> を指定し、外部からの入力を含む文章には使わないでください。</p>
+    <h3 id="slack-4">4. GAS での使用例</h3>
+    <p>先に <code>src/sendToSlack.ts</code> を、使用する GAS プロジェクトにコピーします。末尾の <code>export</code> 行を削除し、JavaScript に変換してください（詳しくは <a href="../README.md#usage">README の Usage</a> を参照）。</p>
+    <p>GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に、トークンを <code>SLACK_BOT_TOKEN</code> として保存します。トークンはコードに直接書かないでください。</p>
+    <p>次のコードは、コピーした <code>sendToSlack_</code> を呼び出す例です。用途に合わせて書き換えてください。</p>
     <pre class="code"><code>function notifySlack() {
   const properties = PropertiesService.getScriptProperties();
   sendToSlack_({
@@ -429,18 +398,29 @@
     text: "タスクが完了しました",
   });
 }</code></pre>
+    <p><code>text</code> 内のメンションやリンクの記法は、既定で無効化されます。使う場合だけ <code>allowMarkup: true</code> を指定します。</p>
+    <table>
+      <thead><tr><th>記法</th><th>既定</th><th><code>allowMarkup: true</code></th></tr></thead>
+      <tbody>
+        <tr><td data-label="記法"><span><code>&lt;!channel&gt;</code></span></td><td data-label="既定"><span>文字のまま表示</span></td><td data-label="true の場合"><span>チャンネルのメンバーに通知</span></td></tr>
+        <tr><td data-label="記法"><span><code>&lt;url|label&gt;</code></span></td><td data-label="既定"><span>文字のまま表示</span></td><td data-label="true の場合"><span>リンクとして表示</span></td></tr>
+      </tbody>
+    </table>
+    <div class="caution"><strong>注意:</strong> 外部からの入力を含む文章には、<code>allowMarkup: true</code> を使わないでください。</div>
   </section>
 
   <footer class="sources">
-    <h2>検証に使用した情報源</h2>
+    <h2>参考にした公式情報</h2>
     <ul>
-      <li><a href="https://developers.line.biz/ja/docs/messaging-api/getting-started/">Messaging API を始めよう — LINE Developers</a></li>
-      <li><a href="https://developers.line.biz/ja/news/2025/06/25/connecting-with-business-manager">LINE 公式アカウントの新規作成時にビジネスマネージャーとの接続が必須になりました — LINE Developers</a></li>
-      <li><a href="https://developers.line.biz/ja/faq/">FAQ（メッセージ通数のカウント）— LINE Developers</a></li>
-      <li><a href="https://www.lycbiz.com/jp/service/line-official-account/plan/">LINE 公式アカウント 料金プラン — LINEヤフー for Business</a></li>
-      <li><a href="https://api.slack.com/apps">Slack API: Your Apps</a> ／ <a href="https://docs.slack.dev/authentication/installing-with-oauth/">Installing with OAuth — Slack Developer Docs</a></li>
+      <li><a href="https://developers.line.biz/ja/docs/messaging-api/getting-started/">Messaging APIを始めよう — LINE Developers</a></li>
+      <li><a href="https://developers.line.biz/ja/docs/messaging-api/group-chats/">グループトークと複数人トーク — LINE Developers</a></li>
+      <li><a href="https://developers.line.biz/ja/docs/messaging-api/pricing/">Messaging APIの料金 — LINE Developers</a></li>
+      <li><a href="https://developers.google.com/apps-script/concepts/deployments">Deployments — Google Apps Script</a></li>
+      <li><a href="https://docs.slack.dev/app-management/quickstart-app-settings/">Creating an app from app settings — Slack Developer Docs</a></li>
+      <li><a href="https://docs.slack.dev/reference/methods/chat.postMessage/">chat.postMessage — Slack Developer Docs</a></li>
     </ul>
   </footer>
 </main>
+</div>
 </body>
 </html>

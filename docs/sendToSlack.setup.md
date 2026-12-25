@@ -1,37 +1,35 @@
 # sendToSlack_ セットアップガイド
 
-Slack の `chat.postMessage` API を使用してメッセージを送信するための事前準備手順です。
+Slack の `chat.postMessage` API でチャンネルにメッセージを送信するための準備手順と使用例です。
 
 ## 1. Slack アプリの作成
 
-1. [Slack API: Your Apps](https://api.slack.com/apps) を開き、**Create New App** をクリック
-2. **From scratch** を選択し、アプリ名を入力して対象のワークスペースを選択
-3. サイドバーの **OAuth & Permissions** を開く
+1. [Slack API: Your Apps](https://api.slack.com/apps) を開き、**Create New App** をクリックする
+2. **Pick features** を選び、**Continue** をクリックする
+3. アプリ名を入力し、対象のワークスペースを選択する
+4. 確認ページまで **Continue** で進み、**Create** をクリックする（スコープ未設定の警告が出たら **Create Anyway**）
 
-## 2. Bot Token Scopes の設定
+## 2. 権限の設定とトークンの取得
 
-**OAuth & Permissions** > **Scopes** > **Bot Token Scopes** で以下を追加:
+1. サイドバーの **OAuth & Permissions** を開く
+2. **Scopes** > **Bot Token Scopes** に `chat:write` を追加する（送信だけなら他のスコープは不要）
+3. ページ上部の **Install to Workspace** をクリックし、承認する
+4. **OAuth Tokens** に表示されるボットのトークン（`xoxb-...`）をコピーする
 
-- `chat:write` — メッセージ投稿に必須
+## 3. チャンネルの準備
 
-## 3. ワークスペースへのアプリのインストール
+1. 対象のチャンネルで `/invite @ボット名` を実行し、ボットを招待する
+2. チャンネル名を右クリックして **チャンネル詳細を表示** を選び、最下部の **チャンネル ID**（例: `C1234567890`）をコピーする
 
-1. **OAuth & Permissions** 上部の **Install to Workspace** をクリックして承認
-2. **Bot User OAuth Token**（`xoxb-...`）をコピー — これが `token` パラメータになる
+招待していないチャンネルに送信すると、`not_in_channel` または `channel_not_found` エラーになります。
 
-## 4. チャンネル ID の取得
+## 4. GAS での使用例
 
-1. Slack で対象チャンネルを右クリック
-2. **チャンネル詳細を表示** を選択
-3. 詳細パネル最下部の **チャンネル ID**（例: `C1234567890`）をコピー
+先に `src/sendToSlack.ts` を、使用する GAS プロジェクトにコピーします。末尾の `export` 行を削除し、JavaScript に変換してください（詳しくは [README の Usage](../README.md#usage) を参照）。
 
-注意: 先にボットをチャンネルに招待しておくこと（`/invite @ボット名`）。招待していないと API が `channel_not_found` を返す。
+GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に、トークンを `SLACK_BOT_TOKEN` として保存します。トークンはコードに直接書かないでください。
 
-## 5. GAS での使用例
-
-トークンはコードに直接書かず、GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に `SLACK_BOT_TOKEN` として保存します。
-
-`text` 内の `<!channel>` などの記法は既定で無効化されます。使う場合だけ `allowMarkup: true` を指定し、外部からの入力を含む文章には使わないでください。
+次のコードは、コピーした `sendToSlack_` を呼び出す例です。用途に合わせて書き換えてください。
 
 ```javascript
 function notifySlack() {
@@ -43,3 +41,5 @@ function notifySlack() {
   });
 }
 ```
+
+`text` 内のメンション（`<!channel>`）やリンク（`<url|label>`）の記法は、既定で無効化されます。使う場合だけ `allowMarkup: true` を指定し、外部からの入力を含む文章には使わないでください。
