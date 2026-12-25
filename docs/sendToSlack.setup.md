@@ -25,17 +25,25 @@ Slack の `chat.postMessage` API でチャンネルにメッセージを送信�
 
 ## 4. GAS での使用例
 
-先に `src/sendToSlack.ts` を、使用する GAS プロジェクトにコピーします。末尾の `export` 行を削除し、JavaScript に変換してください（詳しくは [README の Usage](../README.md#usage) を参照）。
+先に `src/sendToSlack.ts` を、[gas-template](https://github.com/axunion/gas-template) から作ったプロジェクトの `src/` にそのままコピーします（それ以外のプロジェクトでは [README の Usage](../README.md#usage) を参照）。
 
 GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に、トークンを `SLACK_BOT_TOKEN` として保存します。トークンはコードに直接書かないでください。
 
 次のコードは、コピーした `sendToSlack_` を呼び出す例です。用途に合わせて書き換えてください。
 
-```javascript
+```ts
+import { sendToSlack_ } from "./sendToSlack";
+
 function notifySlack() {
-  const properties = PropertiesService.getScriptProperties();
+  const { SLACK_BOT_TOKEN } =
+    PropertiesService.getScriptProperties().getProperties();
+
+  if (!SLACK_BOT_TOKEN) {
+    throw new Error("Invalid script properties.");
+  }
+
   sendToSlack_({
-    token: properties.getProperty("SLACK_BOT_TOKEN"),
+    token: SLACK_BOT_TOKEN,
     channel: "C1234567890",
     text: "タスクが完了しました",
   });

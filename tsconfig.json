@@ -1,12 +1,15 @@
 {
 	"compilerOptions": {
-		"target": "esnext",
-		"lib": ["esnext"],
-		"module": "esnext",
+		"target": "es2022",
+		"lib": ["es2022"],
+		"module": "preserve",
+		"moduleResolution": "bundler",
 		"rootDir": "./src",
 		"noEmit": true,
-		"noImplicitAny": true,
-		"useUnknownInCatchVariables": true,
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"noImplicitOverride": true,
+		"noFallthroughCasesInSwitch": true,
 		"skipLibCheck": true,
 		"types": ["google-apps-script"]
 	},

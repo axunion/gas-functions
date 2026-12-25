@@ -46,7 +46,7 @@ Webhook URL の「検証」は失敗することがあります。GAS の応答�
 
 ## 3. GAS での使用例
 
-先に `src/sendToLine.ts` を、使用する GAS プロジェクトにコピーします。末尾の `export` 行を削除し、JavaScript に変換してください（詳しくは [README の Usage](../README.md#usage) を参照）。
+先に `src/sendToLine.ts` を、[gas-template](https://github.com/axunion/gas-template) から作ったプロジェクトの `src/` にそのままコピーします（それ以外のプロジェクトでは [README の Usage](../README.md#usage) を参照）。
 
 `sendToLine_` を使うプロジェクトのスクリプト プロパティに、次の 2 つを保存します。トークンはコードに直接書かないでください。
 
@@ -55,12 +55,20 @@ Webhook URL の「検証」は失敗することがあります。GAS の応答�
 
 次のコードは、コピーした `sendToLine_` を呼び出す例です。用途に合わせて書き換えてください。
 
-```javascript
+```ts
+import { sendToLine_ } from "./sendToLine";
+
 function notifyLine() {
-  const properties = PropertiesService.getScriptProperties();
+  const { LINE_CHANNEL_ACCESS_TOKEN, LINE_TARGET_ID } =
+    PropertiesService.getScriptProperties().getProperties();
+
+  if (!LINE_CHANNEL_ACCESS_TOKEN || !LINE_TARGET_ID) {
+    throw new Error("Invalid script properties.");
+  }
+
   sendToLine_({
-    channelAccessToken: properties.getProperty("LINE_CHANNEL_ACCESS_TOKEN"),
-    targetId: properties.getProperty("LINE_TARGET_ID"),
+    channelAccessToken: LINE_CHANNEL_ACCESS_TOKEN,
+    targetId: LINE_TARGET_ID,
     text: "タスクが完了しました",
   });
 }

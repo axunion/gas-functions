@@ -30,16 +30,19 @@ of its host project, safety comes first in this repository.
 
 ## Usage
 
-Copy the required function files from `src/` to your GAS project.
+Copy the required files from `src/` into the `src/` of a project created from
+[gas-template](https://github.com/axunion/gas-template), without editing them, and import them:
 
-> **Important:** After copying, delete the trailing `export { ... }` line.
-> The export exists only for testing in this repository — GAS does not support
-> ES modules, so leaving it in causes a `SyntaxError` at runtime.
+```ts
+import { sendToSlack_ } from "./sendToSlack";
+```
 
-- **TypeScript**: clasp 3 no longer transpiles `.ts` files. Compile them to JavaScript
-  before `clasp push`.
-- **Duplicate types**: several files define `type SheetCell`. If you copy more than one
-  into the same project, keep only one definition.
+The template's `pnpm build` compiles them to JavaScript and removes the `import` and
+`export` lines, which GAS does not support.
+
+- **Other projects**: if the build does not remove them, delete the `export { ... }` line
+  after copying and call the function without importing it. Leaving the line in causes a
+  `SyntaxError` at runtime. Also keep only one `type SheetCell` definition per project.
 - **Updates**: copies do not receive fixes made here. Copy the file again when it changes.
 
 ### Safety

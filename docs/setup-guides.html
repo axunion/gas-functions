@@ -320,18 +320,26 @@
     <div class="caution"><strong>注意:</strong> この <code>doPost</code> は ID の取得専用です。GAS の Web アプリはリクエストヘッダーを読めないため、LINE の署名（<code>x-line-signature</code>）を検証できず、誰からのリクエストでも受け付けます。取得後は必ず手順 6 を行ってください。</div>
 
     <h3 id="line-3">3. GAS での使用例</h3>
-    <p>先に <code>src/sendToLine.ts</code> を、使用する GAS プロジェクトにコピーします。末尾の <code>export</code> 行を削除し、JavaScript に変換してください（詳しくは <a href="../README.md#usage">README の Usage</a> を参照）。</p>
+    <p>先に <code>src/sendToLine.ts</code> を、<a href="https://github.com/axunion/gas-template">gas-template</a> から作ったプロジェクトの <code>src/</code> にそのままコピーします（それ以外のプロジェクトでは <a href="../README.md#usage">README の Usage</a> を参照）。</p>
     <p><code>sendToLine_</code> を使うプロジェクトのスクリプト プロパティに、次の 2 つを保存します。トークンはコードに直接書かないでください。</p>
     <ul>
       <li><code>LINE_CHANNEL_ACCESS_TOKEN</code>: 1 章で発行したトークン</li>
       <li><code>LINE_TARGET_ID</code>: 2 章で控えたグループ ID</li>
     </ul>
     <p>次のコードは、コピーした <code>sendToLine_</code> を呼び出す例です。用途に合わせて書き換えてください。</p>
-    <pre class="code"><code>function notifyLine() {
-  const properties = PropertiesService.getScriptProperties();
+    <pre class="code"><code>import { sendToLine_ } from "./sendToLine";
+
+function notifyLine() {
+  const { LINE_CHANNEL_ACCESS_TOKEN, LINE_TARGET_ID } =
+    PropertiesService.getScriptProperties().getProperties();
+
+  if (!LINE_CHANNEL_ACCESS_TOKEN || !LINE_TARGET_ID) {
+    throw new Error("Invalid script properties.");
+  }
+
   sendToLine_({
-    channelAccessToken: properties.getProperty("LINE_CHANNEL_ACCESS_TOKEN"),
-    targetId: properties.getProperty("LINE_TARGET_ID"),
+    channelAccessToken: LINE_CHANNEL_ACCESS_TOKEN,
+    targetId: LINE_TARGET_ID,
     text: "タスクが完了しました",
   });
 }</code></pre>
@@ -387,13 +395,21 @@
     <p>招待していないチャンネルに送信すると、<code>not_in_channel</code> または <code>channel_not_found</code> エラーになります。</p>
 
     <h3 id="slack-4">4. GAS での使用例</h3>
-    <p>先に <code>src/sendToSlack.ts</code> を、使用する GAS プロジェクトにコピーします。末尾の <code>export</code> 行を削除し、JavaScript に変換してください（詳しくは <a href="../README.md#usage">README の Usage</a> を参照）。</p>
+    <p>先に <code>src/sendToSlack.ts</code> を、<a href="https://github.com/axunion/gas-template">gas-template</a> から作ったプロジェクトの <code>src/</code> にそのままコピーします（それ以外のプロジェクトでは <a href="../README.md#usage">README の Usage</a> を参照）。</p>
     <p>GAS エディタの「プロジェクトの設定」→「スクリプト プロパティ」に、トークンを <code>SLACK_BOT_TOKEN</code> として保存します。トークンはコードに直接書かないでください。</p>
     <p>次のコードは、コピーした <code>sendToSlack_</code> を呼び出す例です。用途に合わせて書き換えてください。</p>
-    <pre class="code"><code>function notifySlack() {
-  const properties = PropertiesService.getScriptProperties();
+    <pre class="code"><code>import { sendToSlack_ } from "./sendToSlack";
+
+function notifySlack() {
+  const { SLACK_BOT_TOKEN } =
+    PropertiesService.getScriptProperties().getProperties();
+
+  if (!SLACK_BOT_TOKEN) {
+    throw new Error("Invalid script properties.");
+  }
+
   sendToSlack_({
-    token: properties.getProperty("SLACK_BOT_TOKEN"),
+    token: SLACK_BOT_TOKEN,
     channel: "C1234567890",
     text: "タスクが完了しました",
   });
